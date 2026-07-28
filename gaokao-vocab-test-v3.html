@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>千词测验 · 高考英语</title>
+<!-- PWA: Android install support -->
+<link rel="manifest" href="data:application/json,{"name":"千词测验","short_name":"千词","start_url":".","display":"standalone","background_color":"#1a1a2e","theme_color":"#1a1a2e","icons":[{"src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAAMFBMVEUAAAAaGi4aGi4aGi4aGi4aGi4aGi4aGi4aGi4aGi4aGi4aGi4aGi4aGi4aGi4aGi7oOSFnAAAAD3RSTlMAEB8wP0BPYG9wf4Cfr7/PW4oWbQAAAE5JREFUeJx10LENwCAMRNFf2MZJ4j1SZQImoE9JBWyAokj+ilPcXScppRRjpSjLpZQyl5KZK8TME0L4EAgfAmEEwgSEBeQPyB8Au/+b/wMAzLENRAtZcQAAAABJRU5ErkJggg==","sizes":"144x144","type":"image/png"}]}">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="千词测验">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;background:#f5f3f0;color:#1a1a2e;min-height:100vh}
+.app-header{background:linear-gradient(135deg,#1a1a2e,#16213e);color:#fff;padding:20px 16px 16px;text-align:center}
+.app-header::after{content:'';display:block;height:3px;background:linear-gradient(90deg,#c44536,#d4a853,#c44536);margin-top:14px}
+.app-header h1{font-size:24px;font-weight:800;letter-spacing:-.5px}
+.app-header .sub{font-size:12px;color:rgba(255,255,255,.6);letter-spacing:2px;margin-top:2px}
+.stats-row{display:flex;justify-content:center;gap:8px;margin-top:10px;font-size:12px;flex-wrap:wrap}
+.stats-row span{background:rgba(255,255,255,.1);padding:2px 10px;border-radius:10px}
+.container{max-width:800px;margin:0 auto;padding:12px}
+.card{background:#fff;border-radius:10px;border:1px solid #e0dbd2;padding:16px;margin-bottom:12px}
+.card-title{font-size:14px;font-weight:700;margin-bottom:10px;color:#c44536}
+
+.home-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.home-grid .card{margin-bottom:0}
+.stat-num{font-size:28px;font-weight:800;background:linear-gradient(135deg,#c44536,#d4a853);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.stat-label{font-size:12px;color:#888}
+.stat-sub{font-size:11px;color:#aaa;margin-top:2px}
+.chart-wrap{position:relative;height:160px;margin-top:6px}
+.chart-wrap canvas{width:100%!important;height:100%!important}
+
+.btn{display:inline-block;padding:9px 20px;border-radius:7px;font-size:14px;font-weight:600;cursor:pointer;border:none;font-family:inherit;transition:.12s}
+.btn-block{display:block;width:100%;text-align:center}
+.btn-primary{background:#1a1a2e;color:#fff}
+.btn-primary:hover{background:#2d2d4a}
+.btn-accent{background:#c44536;color:#fff}
+.btn-accent:hover{background:#a83a2e}
+.btn-outline{background:#fff;color:#1a1a2e;border:2px solid #e0dbd2}
+.btn-outline:hover{border-color:#c44536}
+.btn-sm{padding:5px 12px;font-size:12px}
+
+.quiz-nav{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:10px}
+.quiz-nav-btn{width:32px;height:32px;border-radius:50%;border:2px solid #e0dbd2;background:#fff;cursor:pointer;font-weight:600;font-size:12px;transition:.12s;font-family:inherit}
+.quiz-nav-btn.current{border-color:#1a1a2e;background:#1a1a2e;color:#fff}
+.quiz-nav-btn.answered{border-color:#3a7d5a;background:#d4eee0;color:#3a7d5a}
+.quiz-nav-btn.correct{border-color:#3a7d5a;background:#3a7d5a;color:#fff}
+.quiz-nav-btn.wrong{border-color:#c44536;background:#c44536;color:#fff}
+
+.question-area{padding:4px 0}
+.q-number{font-size:11px;font-weight:600;color:#c44536;letter-spacing:1px;margin-bottom:4px}
+.q-word{font-size:28px;font-weight:700;text-align:center;padding:12px 0;border-bottom:1px solid #f0ede8}
+.q-word.cn{font-family:'Georgia','Noto Serif SC',serif;font-size:24px}
+.q-hint{text-align:center;color:#888;font-size:13px;margin:10px 0}
+
+.options{display:flex;flex-direction:column;gap:6px}
+.opt{display:block;width:100%;padding:11px 14px;border:2px solid #e0dbd2;border-radius:7px;background:#fff;font-size:14px;text-align:left;cursor:pointer;transition:.12s;font-family:inherit;color:#1a1a2e}
+.opt:hover{border-color:#c4a89e;background:#faf5f2}
+.opt.selected{border-color:#1a1a2e;background:#f0ede8;font-weight:600}
+.opt.disabled{opacity:.6;cursor:default}
+.opt.correct{border-color:#3a7d5a;background:#d4eee0}
+.opt.wrong{border-color:#c44536;background:#fce8e4}
+.opt .opt-label{font-weight:600;color:#888;margin-right:6px}
+
+.input-group{display:flex;gap:8px}
+.input-field{flex:1;padding:11px 14px;border:2px solid #e0dbd2;border-radius:7px;font-size:15px;font-family:inherit;outline:none;transition:.12s}
+.input-field:focus{border-color:#c44536}
+.input-submit{padding:11px 18px;background:#1a1a2e;color:#fff;border:none;border-radius:7px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit}
+.input-submit:disabled{opacity:.4;cursor:default}
+
+.fb{margin-top:10px;padding:10px 14px;border-radius:7px;display:none;font-size:13px}
+.fb.show{display:block}
+.fb-correct{background:#d4eee0;border-left:4px solid #3a7d5a;color:#1a4a32}
+.fb-wrong{background:#fce8e4;border-left:4px solid #c44536;color:#5a2a22}
+.fb .fb-meaning{font-family:'Georgia','Noto Serif SC',serif;font-weight:600;font-size:15px;margin-top:2px}
+
+.nav-row{display:flex;gap:8px;margin-top:12px}
+.nav-row button{flex:1;padding:9px;border-radius:7px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;transition:.12s}
+.nav-prev,.nav-next{background:#1a1a2e;color:#fff;border:none}
+.nav-prev:hover,.nav-next:hover{background:#2d2d4a}
+.nav-prev:disabled,.nav-next:disabled{opacity:.3;cursor:default}
+.submit-btn{background:#c44536;color:#fff;border:none;width:100%;padding:11px;border-radius:7px;font-size:15px;font-weight:600;cursor:pointer;font-family:inherit;margin-top:12px}
+.submit-btn:hover{background:#a83a2e}
+.btn-back-home{background:#555;color:#fff;border:none;padding:9px;border-radius:7px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;width:100%;margin-top:8px}
+.btn-back-home:hover{background:#444}
+
+.result-header{text-align:center;padding:12px 0}
+.result-score{font-size:48px;font-weight:800;background:linear-gradient(135deg,#c44536,#d4a853);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.result-msg{font-size:16px;font-weight:600;margin-top:4px}
+.result-detail{margin-top:10px}
+.result-q{padding:6px 0;border-bottom:1px solid #f0ede8;display:flex;justify-content:space-between;align-items:center;font-size:13px}
+.result-q:last-child{border:none}
+.result-q .rq-word{font-weight:600}
+.result-q .rq-status{font-size:11px;padding:2px 7px;border-radius:4px}
+.rq-correct{color:#3a7d5a}
+.rq-wrong{color:#c44536}
+
+.weak-list{display:flex;flex-direction:column;gap:4px}
+.weak-item{display:flex;align-items:center;justify-content:space-between;padding:7px 10px;background:#faf5f2;border-radius:6px;font-size:13px}
+.weak-item .wi-en{font-weight:600}
+.weak-item .wi-cn{color:#888;font-family:'Georgia','Noto Serif SC',serif}
+.weak-item .wi-count{background:#c44536;color:#fff;font-size:10px;font-weight:700;padding:1px 6px;border-radius:7px}
+.empty-state{text-align:center;color:#888;font-size:13px;padding:20px;background:#f5f3f0;border-radius:7px}
+
+.screen{display:none}
+.screen.active{display:block}
+
+.mode-group{display:flex;gap:6px}
+.mode-btn{flex:1;padding:7px;border:2px solid #e0dbd2;border-radius:6px;background:#fff;cursor:pointer;text-align:center;font-size:12px;font-weight:500;font-family:inherit;color:#1a1a2e;transition:.12s}
+.mode-btn.active{border-color:#c44536;background:#f5e6e0;font-weight:600}
+.mode-btn:disabled{opacity:.5;cursor:default}
+
+@media(min-width:600px){
+  .app-header{padding:28px 24px 20px}
+  .app-header h1{font-size:28px}
+  .stats-row{font-size:13px;gap:14px}
+  .container{padding:20px}
+  .card{padding:20px;margin-bottom:16px}
+  .word-display{font-size:36px}
+  .q-word{font-size:32px}
+  .opt{font-size:15px;padding:13px 18px}
+}
+@media(max-width:400px){
+  .home-grid{grid-template-columns:1fr}
+  .q-word{font-size:24px}
+  .result-score{font-size:40px}
+}
+</style>
+</head>
+<body>
+
+<div class="app-header">
+  <h1>千词测验</h1>
+  <div class="sub">高考英语 · 高频词汇精选</div>
+  <div class="stats-row">
+    <span>总词库 <strong>1000</strong></span>
+    <span id="statMastered">已掌握 <strong>0</strong></span>
+    <span id="statWeak">待巩固 <strong>0</strong></span>
+    <span id="statTests">测试 <strong>0</strong> 次</span>
+  </div>
+</div>
+
+<div class="container">
+
+<!-- ===== HOME ===== -->
+<div id="screenHome" class="screen active">
+  <div class="home-grid">
+    <div class="card"><div class="stat-num" id="homeMastered">0</div><div class="stat-label">已掌握单词</div><div class="stat-sub">积累中稳步提升</div></div>
+    <div class="card"><div class="stat-num" id="homeWeakCount">0</div><div class="stat-label">待巩固</div><div class="stat-sub">需重点复习</div></div>
+    <div class="card" style="grid-column:1/-1">
+      <div class="card-title">得分趋势</div>
+      <div id="chartNoData" class="empty-state" style="padding:30px">暂无数据，开始一次测试吧</div>
+      <div class="chart-wrap" id="chartWrap" style="display:none"><canvas id="scoreChart"></canvas></div>
+    </div>
+  </div>
+
+  <div class="card" style="text-align:center;padding-bottom:10px">
+    <div style="display:flex;gap:8px;margin-bottom:12px">
+      <button class="btn btn-accent btn-block" onclick="startTest()">开始测试</button>
+      <button class="btn btn-outline btn-block" onclick="startWeakTest()">巩固弱词</button>
+    </div>
+    <div class="mode-group">
+      <button class="mode-btn active" data-mode="choice">选择题</button>
+      <button class="mode-btn" data-mode="input">输入模式</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title" id="weakTitle">待巩固单词</div>
+    <div id="weakListHome"></div>
+  </div>
+</div>
+
+<!-- ===== TEST ===== -->
+<div id="screenTest" class="screen">
+  <div class="card" style="padding:12px 16px">
+    <div style="display:flex;justify-content:space-between;font-size:12px;color:#888;margin-bottom:6px">
+      <span id="testProgress">第 1 / 10 题</span>
+      <span id="testAnswered">已答 0 / 10</span>
+    </div>
+    <div style="height:4px;background:#e0dbd2;border-radius:2px;overflow:hidden">
+      <div id="testProgressBar" style="height:100%;background:linear-gradient(90deg,#c44536,#d4a853);border-radius:2px;transition:width .4s;width:0%"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="quiz-nav" id="quizNav"></div>
+    <div class="question-area">
+      <div class="q-number" id="qNum">第 1 题</div>
+      <div class="q-word" id="qWord">abandon</div>
+      <div class="q-hint" id="qHint">选择正确的中文释义</div>
+
+      <div id="choiceArea">
+        <div class="options" id="optionsArea"></div>
+      </div>
+
+      <div id="inputArea" style="display:none">
+        <div class="input-group">
+          <input class="input-field" id="inputField" placeholder="输入答案..." autocomplete="off">
+          <button class="input-submit" id="inputSubmitBtn" onclick="submitInput()">确认</button>
+        </div>
+      </div>
+
+      <div class="fb" id="feedback">
+        <div id="fbMsg">正确！</div>
+        <div class="fb-meaning" id="fbMeaning"></div>
+      </div>
+
+      <div class="nav-row">
+        <button class="nav-prev" id="prevBtn" onclick="goQuestion(-1)" disabled>&#8592; 上一题</button>
+        <button class="nav-next" id="nextBtn" onclick="goQuestion(1)">下一题 &#8594;</button>
+      </div>
+      <button class="submit-btn" id="submitTestBtn" onclick="submitTest()" style="display:none">提交全部答案 &#8594;</button>
+      <button class="btn-back-home" id="quitTestBtn" onclick="confirmQuit()">&#10005; 退出测试</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== RESULT ===== -->
+<div id="screenResult" class="screen">
+  <div class="card">
+    <div class="result-header">
+      <div class="result-score" id="resultScore">0</div>
+      <div style="font-size:13px;color:#888">/ <span id="resultTotal">10</span> 正确</div>
+      <div class="result-msg" id="resultMsg"></div>
+    </div>
+    <div style="display:flex;gap:8px">
+      <button class="btn btn-primary btn-block" onclick="startTest()">再来一次</button>
+      <button class="btn btn-accent btn-block" onclick="retryWrong()">重做错题</button>
+      <button class="btn btn-outline btn-block" onclick="backHome()">返回首页</button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">答题详情</div>
+    <div id="resultDetail"></div>
+  </div>
+  <div class="card">
+    <div class="card-title">本轮错词</div>
+    <div id="resultWrong"></div>
+  </div>
+</div>
+
+</div>
+
+<script>
+var WORDS = [["abandon", "v. 放弃；遗弃"], ["ability", "n. 能力；才能"], ["able", "adj. 能够的；有能力的"], ["aboard", "adv./prep. 在船/飞机/火车上"], ["about", "adv./prep. 大约；关于"], ["above", "prep./adv. 在……上方"], ["abroad", "adv. 在/到国外"], ["absence", "n. 缺席；不在"], ["absent", "adj. 缺席的；不在的"], ["absolute", "adj. 绝对的；完全的"], ["absorb", "v. 吸收；吸引"], ["abstract", "adj. 抽象的；n. 摘要"], ["abundant", "adj. 丰富的；充裕的"], ["abuse", "v./n. 滥用；虐待"], ["academic", "adj. 学术的；学院的"], ["accelerate", "v. 加速；促进"], ["accent", "n. 口音；重音"], ["accept", "v. 接受；承认"], ["access", "n. 通道；v. 接近/进入"], ["accessible", "adj. 可接近的；易使用的"], ["accident", "n. 事故；意外"], ["accommodate", "v. 容纳；向……提供住处"], ["accompany", "v. 陪伴；伴随"], ["accomplish", "v. 完成；实现"], ["account", "n. 账户；描述；v. 解释"], ["accurate", "adj. 准确的；精确的"], ["accuse", "v. 控告；指责"], ["achieve", "v. 达到；取得"], ["achievement", "n. 成就；成绩"], ["acknowledge", "v. 承认；致谢"], ["acquire", "v. 获得；学到"], ["adapt", "v. 适应；改编"], ["adequate", "adj. 足够的；充分的"], ["adjust", "v. 调整；适应"], ["admire", "v. 钦佩；赞赏"], ["admit", "v. 承认；准许进入"], ["adopt", "v. 采用；收养"], ["advance", "v./n. 前进；进步"], ["advantage", "n. 优势；有利条件"], ["adventure", "n. 冒险；奇遇"], ["advertise", "v. 做广告；宣传"], ["affair", "n. 事务；事件"], ["affect", "v. 影响；感动"], ["afford", "v. 负担得起；提供"], ["agency", "n. 代理；机构"], ["aggressive", "adj. 侵略的；好斗的"], ["agriculture", "n. 农业；农学"], ["alarm", "n. 警报；v. 使惊恐"], ["alert", "adj. 警觉的；v. 警告"], ["allow", "v. 允许；准许"], ["alternative", "adj./n. 替代的；替代方案"], ["amaze", "v. 使惊奇；使惊愕"], ["ambition", "n. 雄心；野心"], ["ambitious", "adj. 有雄心的；野心勃勃的"], ["amuse", "v. 逗乐；使发笑"], ["analysis", "n. 分析；解析"], ["analyze", "v. 分析；解析"], ["ancestor", "n. 祖先；祖宗"], ["ancient", "adj. 古代的；古老的"], ["anniversary", "n. 周年纪念"], ["announce", "v. 宣布；宣告"], ["annoy", "v. 使恼怒；打搅"], ["annual", "adj. 每年的；年度的"], ["anticipate", "v. 预期；期望"], ["anxiety", "n. 焦虑；忧虑"], ["anxious", "adj. 焦虑的；渴望的"], ["apart", "adv. 分离；相隔"], ["apologize", "v. 道歉；认错"], ["apparent", "adj. 明显的；表面上的"], ["appeal", "v./n. 呼吁；吸引；上诉"], ["appetite", "n. 食欲；胃口；欲望"], ["applaud", "v. 鼓掌；称赞"], ["apply", "v. 申请；应用；涂"], ["appointment", "n. 约会；任命"], ["appreciate", "v. 感激；欣赏"], ["approach", "v. 接近；n. 方法"], ["appropriate", "adj. 适当的；合适的"], ["approve", "v. 批准；赞成"], ["approximately", "adv. 大约；近似地"], ["argue", "v. 争论；辩论"], ["argument", "n. 争论；论据"], ["arise", "v. 出现；产生"], ["arrange", "v. 安排；整理"], ["arrest", "v./n. 逮捕；拘留"], ["article", "n. 文章；物品；冠词"], ["artificial", "adj. 人工的；人造的"], ["aspect", "n. 方面；层面"], ["assemble", "v. 集合；组装"], ["assess", "v. 评估；评定"], ["assign", "v. 分配；指派"], ["assist", "v. 帮助；协助"], ["associate", "v. 联想；联合；n. 同事"], ["assume", "v. 假设；承担"], ["astonish", "v. 使惊讶"], ["atmosphere", "n. 大气；气氛"], ["attach", "v. 附上；连接"], ["attack", "v./n. 攻击；进攻"], ["attain", "v. 达到；获得"], ["attempt", "v./n. 尝试；企图"], ["attend", "v. 参加；出席；照料"], ["attention", "n. 注意力；关注"], ["attitude", "n. 态度；看法"], ["attract", "v. 吸引；引起"], ["attraction", "n. 吸引力；吸引人的事物"], ["attractive", "adj. 有吸引力的；迷人的"], ["audience", "n. 观众；听众"], ["authentic", "adj. 真正的；真实的"], ["author", "n. 作者；作家"], ["authority", "n. 权威；当局"], ["automatic", "adj. 自动的；无意识的"], ["available", "adj. 可获得的；有空的"], ["average", "adj./n. 平均的；平均数"], ["avoid", "v. 避免；回避"], ["award", "n. 奖；v. 授予"], ["aware", "adj. 意识到的；知道的"], ["awful", "adj. 可怕的；极坏的"], ["awkward", "adj. 尴尬的；笨拙的"], ["background", "n. 背景"], ["backward", "adv./adj. 向后；落后的"], ["balance", "n. 平衡；v. 使平衡"], ["ban", "v./n. 禁止；禁令"], ["bargain", "n. 便宜货；v. 讨价还价"], ["barrier", "n. 障碍；屏障"], ["base", "n. 基础；v. 以……为基础"], ["basic", "adj. 基本的；基础的"], ["basis", "n. 基础；根据"], ["behave", "v. 表现；举止"], ["behavior", "n. 行为；举止"], ["belief", "n. 信念；信仰"], ["belong", "v. 属于"], ["beneficial", "adj. 有益的；有利的"], ["benefit", "n. 利益；v. 受益"], ["besides", "prep./adv. 除……之外；而且"], ["betray", "v. 背叛；泄露"], ["beyond", "prep./adv. 超越；在远处"], ["billion", "num. 十亿"], ["bitter", "adj. 苦的；痛苦的"], ["blame", "v. 责备；n. 责任"], ["blank", "adj. 空白的；n. 空白"], ["bleed", "v. 出血；流血"], ["bless", "v. 祝福；保佑"], ["block", "n. 街区；v. 阻挡"], ["bold", "adj. 大胆的；粗体的"], ["bond", "n. 联系；债券；v. 结合"], ["boom", "v./n. 繁荣；激增"], ["boost", "v./n. 促进；增加"], ["border", "n. 边界；边境"], ["bother", "v. 打扰；烦恼"], ["bound", "adj. 必然的；v. 限制"], ["boundary", "n. 边界；界限"], ["brain", "n. 大脑；智力"], ["brand", "n. 品牌；商标"], ["breakthrough", "n. 突破"], ["brief", "adj. 简短的；v. 作简要介绍"], ["brilliant", "adj. 明亮的；杰出的"], ["broad", "adj. 宽的；广泛的"], ["broadcast", "v./n. 广播；播送"], ["budget", "n. 预算"], ["burden", "n. 负担；v. 使负重担"], ["burst", "v./n. 爆发；突然破裂"], ["calculate", "v. 计算；估计"], ["campaign", "n. 运动；战役"], ["cancel", "v. 取消；废除"], ["candidate", "n. 候选人；应试者"], ["capable", "adj. 有能力的；能干的"], ["capacity", "n. 容量；能力"], ["capture", "v. 捕获；夺取"], ["career", "n. 生涯；职业"], ["cast", "v. 投掷；选派角色"], ["category", "n. 类别；种类"], ["cause", "n. 原因；v. 引起"], ["caution", "n. 小心；谨慎"], ["cautious", "adj. 谨慎的；小心的"], ["cease", "v. 停止；终止"], ["celebrate", "v. 庆祝；歌颂"], ["ceremony", "n. 典礼；仪式"], ["certificate", "n. 证书；证明"], ["challenge", "n. 挑战；v. 向……挑战"], ["champion", "n. 冠军；拥护者"], ["character", "n. 性格；特征；角色"], ["characteristic", "adj./n. 特有的；特征"], ["charge", "v. 收费；控告；n. 费用"], ["charity", "n. 慈善；施舍"], ["chart", "n. 图表；v. 绘制图表"], ["chemical", "adj. 化学的；n. 化学品"], ["chief", "adj. 主要的；n. 首领"], ["circumstance", "n. 环境；情况"], ["citizen", "n. 公民；市民"], ["civil", "adj. 公民的；文明的"], ["claim", "v./n. 声称；要求；索赔"], ["clarify", "v. 澄清；阐明"], ["classic", "adj. 经典的；n. 经典作品"], ["classify", "v. 分类；归类"], ["climate", "n. 气候；风气"], ["clue", "n. 线索；提示"], ["coach", "n. 教练；v. 指导"], ["coast", "n. 海岸；海滨"], ["code", "n. 代码；密码；准则"], ["collapse", "v./n. 倒塌；崩溃"], ["colleague", "n. 同事；同僚"], ["collect", "v. 收集；收藏"], ["collection", "n. 收藏品；收集"], ["combine", "v. 联合；结合"], ["comfort", "n. 安慰；v. 使舒适"], ["command", "v./n. 命令；指挥；掌握"], ["comment", "n./v. 评论；意见"], ["commerce", "n. 商业；贸易"], ["commercial", "adj. 商业的；n. 广告"], ["commit", "v. 犯(罪)；承诺"], ["commitment", "n. 承诺；奉献"], ["committee", "n. 委员会"], ["communicate", "v. 交流；传达"], ["communication", "n. 交流；通讯"], ["community", "n. 社区；团体"], ["companion", "n. 同伴；伙伴"], ["compare", "v. 比较；对比"], ["comparison", "n. 比较；对比"], ["compete", "v. 竞争；比赛"], ["competence", "n. 能力；胜任"], ["competition", "n. 竞争；比赛"], ["competitive", "adj. 竞争的；有竞争力的"], ["complain", "v. 抱怨；投诉"], ["complaint", "n. 抱怨；投诉"], ["complete", "adj. 完全的；v. 完成"], ["complex", "adj. 复杂的；综合的"], ["component", "n. 成分；组件"], ["compose", "v. 组成；创作"], ["composition", "n. 作文；构成"], ["comprehension", "n. 理解；理解力"], ["comprehensive", "adj. 全面的；综合的"], ["compromise", "v./n. 妥协；折衷"], ["concentrate", "v. 集中；专注"], ["concept", "n. 概念；观念"], ["concern", "n. 关心；v. 涉及；使担忧"], ["conclude", "v. 总结；结束；推断"], ["conclusion", "n. 结论；结尾"], ["concrete", "adj. 具体的；n. 混凝土"], ["condition", "n. 条件；状况"], ["conduct", "v. 引导；指挥；n. 行为"], ["conference", "n. 会议；讨论会"], ["confess", "v. 承认；坦白"], ["confidence", "n. 信心；信任"], ["confident", "adj. 自信的；有信心的"], ["confirm", "v. 确认；证实"], ["conflict", "n./v. 冲突；矛盾"], ["confuse", "v. 使困惑；混淆"], ["connect", "v. 连接；联系"], ["connection", "n. 连接；联系"], ["conquer", "v. 征服；克服"], ["conscience", "n. 良心；道德心"], ["conscious", "adj. 有意识的；清醒的"], ["consequence", "n. 结果；后果"], ["consequently", "adv. 因此；从而"], ["conservation", "n. 保护；保存"], ["conservative", "adj. 保守的"], ["consider", "v. 考虑；认为"], ["considerable", "adj. 相当大的；可观的"], ["considerate", "adj. 体贴的；体谅的"], ["consist", "v. 由……组成"], ["consistent", "adj. 一致的；始终如一的"], ["constant", "adj. 不变的；持续的"], ["constitute", "v. 构成；制定"], ["construct", "v. 建造；构建"], ["construction", "n. 建设；建造"], ["consult", "v. 咨询；查阅"], ["consume", "v. 消耗；消费"], ["consumer", "n. 消费者；用户"], ["consumption", "n. 消费；消耗"], ["contact", "n./v. 接触；联系"], ["contain", "v. 包含；容纳"], ["container", "n. 容器；集装箱"], ["contemporary", "adj. 当代的；同时代的"], ["content", "n. 内容；adj. 满足的"], ["contest", "n./v. 竞赛；争夺"], ["context", "n. 上下文；背景"], ["continent", "n. 大陆；洲"], ["continue", "v. 继续；持续"], ["continuous", "adj. 连续的；持续的"], ["contract", "n. 合同；v. 收缩"], ["contradict", "v. 与……矛盾；反驳"], ["contrary", "adj./n. 相反的；相反"], ["contribute", "v. 贡献；捐献"], ["contribution", "n. 贡献；捐献"], ["control", "v./n. 控制；支配"], ["controversial", "adj. 有争议的"], ["convenience", "n. 便利；方便"], ["convenient", "adj. 方便的；便利的"], ["convention", "n. 惯例；大会"], ["conventional", "adj. 传统的；惯例的"], ["convey", "v. 传达；运送"], ["convince", "v. 使确信；说服"], ["cooperate", "v. 合作；协作"], ["coordinate", "v. 协调；调整"], ["cope", "v. 应对；处理"], ["core", "n. 核心；中心"], ["correct", "adj. 正确的；v. 纠正"], ["correspond", "v. 对应；通信"], ["corruption", "n. 腐败；贪污"], ["costume", "n. 服装；戏装"], ["council", "n. 委员会；理事会"], ["counsel", "n./v. 劝告；建议"], ["count", "v. 数数；重要；n. 计数"], ["counter", "n. 柜台；v. 反驳"], ["courage", "n. 勇气；胆量"], ["course", "n. 课程；过程；一道菜"], ["court", "n. 法院；球场；庭院"], ["crash", "v./n. 碰撞；坠毁；崩溃"], ["create", "v. 创造；创作"], ["creation", "n. 创造；创作物"], ["creative", "adj. 有创造力的"], ["creature", "n. 生物；动物"], ["credit", "n. 信用；学分；v. 归功于"], ["crew", "n. 全体工作人员"], ["crime", "n. 犯罪；罪行"], ["criminal", "n. 罪犯；adj. 犯罪的"], ["crisis", "n. 危机；紧要关头"], ["criterion", "n. 标准；准则"], ["critical", "adj. 批评的；关键的"], ["criticism", "n. 批评；批判"], ["criticize", "v. 批评；批判"], ["crop", "n. 庄稼；v. 剪裁"], ["crucial", "adj. 关键性的；决定性的"], ["cultivate", "v. 培养；耕作"], ["culture", "n. 文化；培养"], ["curious", "adj. 好奇的；奇特的"], ["current", "adj. 当前的；n. 水流/电流"], ["curriculum", "n. 课程"], ["custom", "n. 习俗；风俗"], ["customer", "n. 顾客；客户"], ["cycle", "n. 循环；周期"], ["daily", "adj./adv. 每日的；日常地"], ["damage", "n./v. 损坏；损害"], ["data", "n. 数据；资料"], ["debate", "n./v. 辩论；争论"], ["debt", "n. 债务；恩情"], ["decade", "n. 十年"], ["decay", "v./n. 腐烂；衰退"], ["deceive", "v. 欺骗；蒙蔽"], ["decent", "adj. 体面的；像样的"], ["declare", "v. 宣布；声明"], ["decline", "v./n. 下降；衰退；拒绝"], ["decorate", "v. 装饰；装潢"], ["decrease", "v./n. 减少；减小"], ["dedicate", "v. 致力于；献身于"], ["defeat", "v./n. 战胜；击败"], ["defence/defense", "n. 防御；辩护"], ["defend", "v. 保卫；辩护"], ["define", "v. 定义；界定"], ["definite", "adj. 明确的；确定的"], ["definition", "n. 定义；清晰度"], ["degree", "n. 程度；学位；度数"], ["delay", "v./n. 延迟；耽搁"], ["delegate", "n. 代表；v. 委派"], ["deliberate", "adj. 故意的；深思熟虑的"], ["delicate", "adj. 精致的；微妙的"], ["deliver", "v. 递送；发表；接生"], ["demand", "v./n. 需求；要求"], ["demonstrate", "v. 证明；示范；示威"], ["deny", "v. 否认；拒绝"], ["department", "n. 部门；系"], ["departure", "n. 离开；出发"], ["depend", "v. 依赖；取决于"], ["dependent", "adj. 依赖的；取决于"], ["deposit", "v. 存放；n. 存款；押金"], ["depress", "v. 使沮丧；使萧条"], ["depression", "n. 抑郁；萧条期"], ["describe", "v. 描述；形容"], ["description", "n. 描述；说明"], ["deserve", "v. 应得；值得"], ["design", "v./n. 设计；构思"], ["desire", "n./v. 渴望；欲望"], ["desperate", "adj. 绝望的；拼命的"], ["despite", "prep. 尽管；不管"], ["destination", "n. 目的地；终点"], ["destroy", "v. 破坏；消灭"], ["destruction", "n. 破坏；毁灭"], ["detect", "v. 发现；察觉"], ["determination", "n. 决心；决定"], ["determine", "v. 决定；确定"], ["develop", "v. 发展；开发；培养"], ["development", "n. 发展；开发"], ["device", "n. 设备；装置；策略"], ["devote", "v. 奉献；致力于"], ["dialogue/dialog", "n. 对话；对白"], ["differ", "v. 不同；相异"], ["difference", "n. 差异；差别"], ["digest", "v. 消化；n. 文摘"], ["digital", "adj. 数字的；数码的"], ["dignity", "n. 尊严；高贵"], ["dilemma", "n. 困境；两难"], ["dimension", "n. 维度；方面"], ["diploma", "n. 文凭；毕业证书"], ["direct", "adj. 直接的；v. 指导"], ["direction", "n. 方向；指导"], ["director", "n. 导演；主任；董事"], ["disability", "n. 残疾；无能"], ["disadvantage", "n. 不利条件；缺点"], ["disagree", "v. 不同意；不一致"], ["disappear", "v. 消失；不见"], ["disappoint", "v. 使失望"], ["disaster", "n. 灾难；天灾"], ["discard", "v. 丢弃；抛弃"], ["discipline", "n. 纪律；学科"], ["disclose", "v. 揭露；公开"], ["discount", "n. 折扣；v. 打折扣"], ["discourage", "v. 使气馁；阻止"], ["discover", "v. 发现；发觉"], ["discovery", "n. 发现"], ["discrimination", "n. 歧视；辨别"], ["discuss", "v. 讨论；论述"], ["disease", "n. 疾病"], ["dismiss", "v. 解雇；驳回；解散"], ["display", "v./n. 展示；陈列"], ["dispute", "n./v. 争论；争端"], ["distance", "n. 距离；远处"], ["distant", "adj. 遥远的；疏远的"], ["distinct", "adj. 明显的；截然不同的"], ["distinction", "n. 区别；差别"], ["distinguish", "v. 区分；辨别"], ["distribute", "v. 分配；分发"], ["distribution", "n. 分配；分布"], ["district", "n. 区；地区"], ["diverse", "adj. 不同的；多样的"], ["division", "n. 分开；部门；除法"], ["document", "n. 文件；v. 记录"], ["domestic", "adj. 国内的；家庭的"], ["dominate", "v. 支配；统治"], ["donate", "v. 捐赠；捐献"], ["downtown", "adv./adj. 在/向市中心"], ["draft", "n. 草稿；v. 起草"], ["drag", "v. 拖；拉；勉强移动"], ["drama", "n. 戏剧；剧本"], ["dramatic", "adj. 戏剧性的；巨大的"], ["drift", "v./n. 漂流；趋势"], ["dust", "n. 灰尘；v. 除尘"], ["dynamic", "adj. 动态的；有活力的"], ["eager", "adj. 渴望的；热切的"], ["earn", "v. 赚；挣得；赢得"], ["economy", "n. 经济；节约"], ["edge", "n. 边缘；优势"], ["edition", "n. 版本；版次"], ["editor", "n. 编辑；编者"], ["educate", "v. 教育；培养"], ["education", "n. 教育；培养"], ["effect", "n. 效果；影响"], ["effective", "adj. 有效的"], ["efficiency", "n. 效率；效能"], ["efficient", "adj. 高效的"], ["effort", "n. 努力；尝试"], ["elect", "v. 选举；选择"], ["election", "n. 选举"], ["electronic", "adj. 电子的"], ["element", "n. 元素；要素"], ["elementary", "adj. 基本的；初级的"], ["eliminate", "v. 消除；淘汰"], ["embarrass", "v. 使尴尬；使困窘"], ["embrace", "v. 拥抱；包含"], ["emerge", "v. 出现；浮现"], ["emergency", "n. 紧急情况"], ["emission", "n. 排放；散发"], ["emotion", "n. 情感；情绪"], ["emotional", "adj. 情感的；情绪化的"], ["emphasis", "n. 强调；重点"], ["emphasize", "v. 强调；着重"], ["empire", "n. 帝国"], ["employ", "v. 雇用；使用"], ["employee", "n. 雇员；员工"], ["employer", "n. 雇主"], ["employment", "n. 雇用；就业"], ["enable", "v. 使能够；使可能"], ["encounter", "v./n. 遭遇；邂逅"], ["encourage", "v. 鼓励；激励"], ["endanger", "v. 危及；使遭危险"], ["ending", "n. 结尾；结局"], ["endless", "adj. 无止境的；无穷的"], ["endure", "v. 忍受；持久"], ["energy", "n. 能量；精力"], ["enforce", "v. 实施；强制执行"], ["engage", "v. 从事；吸引；订婚"], ["engine", "n. 发动机；引擎"], ["enhance", "v. 提高；增强"], ["enjoy", "v. 享受；欣赏"], ["enormous", "adj. 巨大的；庞大的"], ["ensure", "v. 确保；保证"], ["enterprise", "n. 企业；事业"], ["entertain", "v. 娱乐；招待"], ["entertainment", "n. 娱乐；款待"], ["enthusiasm", "n. 热情；热心"], ["entire", "adj. 整个的；全部的"], ["entitle", "v. 给……权利；给……命名"], ["entry", "n. 进入；条目；入口"], ["environment", "n. 环境"], ["environmental", "adj. 环境的"], ["episode", "n. 片段；一集"], ["equal", "adj. 平等的；v. 等于"], ["equality", "n. 平等；相等"], ["equip", "v. 装备；配备"], ["equipment", "n. 设备；装备"], ["equivalent", "adj./n. 等价的；等价物"], ["era", "n. 时代；纪元"], ["error", "n. 错误；差错"], ["escape", "v./n. 逃跑；逃避"], ["especially", "adv. 特别；尤其"], ["essay", "n. 散文；论说文"], ["essential", "adj. 必要的；本质的"], ["establish", "v. 建立；确立"], ["estate", "n. 庄园；地产"], ["estimate", "v./n. 估计；评估"], ["evaluate", "v. 评估；评价"], ["event", "n. 事件；活动"], ["eventually", "adv. 最终；终于"], ["evidence", "n. 证据；迹象"], ["evident", "adj. 明显的；明白的"], ["evil", "adj./n. 邪恶的；罪恶"], ["evolve", "v. 进化；发展"], ["exact", "adj. 精确的；确切的"], ["examine", "v. 检查；考试"], ["example", "n. 例子；榜样"], ["exceed", "v. 超过；超越"], ["excellent", "adj. 极好的；优秀的"], ["exception", "n. 例外；除外"], ["excess", "n./adj. 过量；额外的"], ["exchange", "v./n. 交换；兑换"], ["excite", "v. 使兴奋；激发"], ["exclude", "v. 排除；排斥"], ["exclusive", "adj. 独占的；排外的"], ["excuse", "n. 借口；v. 原谅"], ["execute", "v. 执行；处决"], ["executive", "adj./n. 执行的；执行官"], ["exercise", "n./v. 练习；运动"], ["exhibit", "v. 展览；展示"], ["exhibition", "n. 展览；展览会"], ["exist", "v. 存在；生存"], ["existence", "n. 存在；生存"], ["expand", "v. 扩大；膨胀"], ["expansion", "n. 扩张；膨胀"], ["expect", "v. 期望；预料"], ["expectation", "n. 期望；预期"], ["expense", "n. 费用；代价"], ["experiment", "n./v. 实验；试验"], ["expert", "n. 专家；adj. 熟练的"], ["explain", "v. 解释；说明"], ["explanation", "n. 解释；说明"], ["explode", "v. 爆炸；激增"], ["exploit", "v. 利用；剥削"], ["exploration", "n. 探索；勘探"], ["explore", "v. 探索；探险"], ["export", "v./n. 出口；输出"], ["expose", "v. 暴露；揭露"], ["exposure", "n. 暴露；曝光"], ["express", "v. 表达；adj. 特快的"], ["expression", "n. 表达；表情"], ["extend", "v. 延伸；扩展"], ["extension", "n. 延伸；扩展"], ["extensive", "adj. 广泛的；大量的"], ["extent", "n. 程度；范围"], ["external", "adj. 外部的；外界的"], ["extraordinary", "adj. 非凡的；特别的"], ["extreme", "adj. 极端的；极度的"], ["facility", "n. 设施；设备"], ["factor", "n. 因素；因子"], ["fade", "v. 褪色；消失"], ["failure", "n. 失败；故障"], ["fair", "adj. 公平的；n. 展览会"], ["faith", "n. 信念；信任"], ["faithful", "adj. 忠实的；忠诚的"], ["familiar", "adj. 熟悉的；常见的"], ["famine", "n. 饥荒"], ["fantasy", "n. 幻想；想象"], ["fashion", "n. 时尚；方式"], ["fatal", "adj. 致命的；重大的"], ["fate", "n. 命运"], ["fatigue", "n. 疲劳；疲乏"], ["fault", "n. 过错；故障；断层"], ["favor", "n./v. 喜爱；支持"], ["favorable", "adj. 有利的；赞成的"], ["favorite", "adj./n. 最喜欢的；最爱"], ["feasible", "adj. 可行的；可能的"], ["feature", "n. 特征；v. 以……为特色"], ["federal", "adj. 联邦的；联邦制的"], ["feedback", "n. 反馈；回复"], ["female", "adj./n. 女性的；女性"], ["festival", "n. 节日"], ["fierce", "adj. 凶猛的；激烈的"], ["figure", "n. 数字；人物；v. 认为"], ["finance", "n. 财政；金融"], ["financial", "adj. 财政的；金融的"], ["firm", "n. 公司；adj. 坚定的"], ["fix", "v. 固定；修理；确定"], ["flame", "n. 火焰；光芒"], ["flash", "v./n. 闪光；闪现"], ["flat", "adj. 平的；n. 公寓"], ["flee", "v. 逃跑；逃离"], ["flexible", "adj. 灵活的；有弹性的"], ["float", "v. 浮动；漂浮"], ["flood", "n. 洪水；v. 淹没"], ["flourish", "v. 繁荣；茂盛"], ["flow", "v./n. 流动；流量"], ["focus", "v./n. 集中；焦点"], ["fold", "v. 折叠；n. 褶皱"], ["folk", "n./adj. 人们；民间的"], ["forbid", "v. 禁止；不许"], ["forecast", "v./n. 预测；预报"], ["foreign", "adj. 外国的；外来的"], ["forest", "n. 森林"], ["forever", "adv. 永远；永久"], ["formal", "adj. 正式的；形式上的"], ["formation", "n. 形成；组成"], ["former", "adj. 以前的；前者的"], ["fortune", "n. 财富；命运"], ["forum", "n. 论坛；讨论会"], ["forward", "adv./adj. 向前；前进的"], ["foundation", "n. 基础；基金会"], ["fragment", "n. 碎片；片段"], ["framework", "n. 框架；结构"], ["frank", "adj. 坦白的；直率的"], ["freedom", "n. 自由"], ["freeze", "v. 冻结；结冰"], ["frequency", "n. 频率；频繁"], ["frequent", "adj. 频繁的；经常的"], ["friction", "n. 摩擦；冲突"], ["frighten", "v. 使惊恐；吓唬"], ["frontier", "n. 边界；前沿"], ["frown", "v./n. 皱眉"], ["fruitful", "adj. 富有成果的；多产的"], ["frustrate", "v. 使沮丧；挫败"], ["fuel", "n. 燃料；v. 提供燃料"], ["fulfill", "v. 履行；实现"], ["function", "n. 功能；v. 起作用"], ["fund", "n. 基金；v. 拨款"], ["fundamental", "adj. 基本的；根本的"], ["furthermore", "adv. 此外；而且"], ["gain", "v./n. 获得；收益"], ["gap", "n. 间隙；差距"], ["gather", "v. 聚集；收集"], ["gaze", "v./n. 凝视；注视"], ["gene", "n. 基因"], ["general", "adj. 一般的；n. 将军"], ["generate", "v. 产生；生成"], ["generation", "n. 一代；产生"], ["generous", "adj. 慷慨的；大方的"], ["genius", "n. 天才；天赋"], ["genuine", "adj. 真正的；真诚的"], ["gesture", "n. 手势；姿态"], ["giant", "adj./n. 巨大的；巨人"], ["global", "adj. 全球的；全面的"], ["globe", "n. 地球；球体"], ["glory", "n. 光荣；荣誉"], ["goal", "n. 目标；球门"], ["goods", "n. 货物；商品"], ["govern", "v. 统治；管理"], ["government", "n. 政府；治理"], ["grace", "n. 优雅；恩赐"], ["gradual", "adj. 逐渐的；渐进的"], ["graduate", "v. 毕业；n. 毕业生"], ["grand", "adj. 宏伟的；重大的"], ["grant", "v. 准予；n. 补助金"], ["grasp", "v./n. 抓住；理解"], ["grateful", "adj. 感激的；感谢的"], ["gravity", "n. 重力；严重性"], ["guarantee", "v./n. 保证；担保"], ["guidance", "n. 指导；引导"], ["guide", "n. 向导；v. 指导"], ["guilty", "adj. 有罪的；内疚的"], ["habit", "n. 习惯；习性"], ["handle", "v. 处理；n. 把手"], ["happen", "v. 发生；碰巧"], ["harvest", "n./v. 收获；收割"], ["hate", "v./n. 憎恨；厌恶"], ["headline", "n. 标题；头条"], ["headquarters", "n. 总部；司令部"], ["heal", "v. 治愈；愈合"], ["health", "n. 健康；卫生"], ["hearing", "n. 听力；听证会"], ["hesitate", "v. 犹豫；踌躇"], ["highlight", "v. 强调；n. 亮点"], ["highly", "adv. 高度；非常"], ["highway", "n. 公路；高速公路"], ["hike", "v./n. 远足；徒步"], ["hint", "n./v. 暗示；提示"], ["historic", "adj. 有历史意义的"], ["historical", "adj. 历史的；史学的"], ["hobby", "n. 业余爱好"], ["honest", "adj. 诚实的；正直的"], ["honor", "n. 荣誉；v. 尊敬"], ["horizon", "n. 地平线；眼界"], ["horrible", "adj. 可怕的；极糟的"], ["host", "n. 主人；v. 主办"], ["hostile", "adj. 敌对的；不友善的"], ["household", "n. 家庭；adj. 家庭的"], ["housing", "n. 住房；住宅"], ["hug", "v./n. 拥抱"], ["human", "adj./n. 人的；人类"], ["humble", "adj. 谦卑的；卑微的"], ["humor", "n. 幽默；诙谐"], ["hunt", "v./n. 打猎；搜寻"], ["ideal", "adj./n. 理想的；理想"], ["identify", "v. 识别；确认"], ["identity", "n. 身份；特性"], ["ignore", "v. 忽视；不顾"], ["illegal", "adj. 非法的；违法的"], ["illustrate", "v. 说明；举例说明"], ["image", "n. 图像；形象"], ["imagination", "n. 想象力；创造力"], ["immediate", "adj. 立即的；直接的"], ["immense", "adj. 巨大的；无边的"], ["immigrant", "n. 移民；侨民"], ["immune", "adj. 免疫的；不受影响的"], ["impact", "n./v. 影响；冲击"], ["implement", "v. 实施；n. 工具"], ["implication", "n. 含义；暗示"], ["imply", "v. 暗示；意味着"], ["import", "v./n. 进口；输入"], ["impose", "v. 强加；征税"], ["impress", "v. 给……留下印象"], ["impression", "n. 印象；感想"], ["impressive", "adj. 给人印象深刻的"], ["improve", "v. 改善；提高"], ["improvement", "n. 改善；改进"], ["incident", "n. 事件；事变"], ["incline", "v. 倾斜；倾向于"], ["income", "n. 收入；收益"], ["increasingly", "adv. 越来越；日益"], ["incredible", "adj. 不可思议的；极好的"], ["independent", "adj. 独立的；自主的"], ["indicate", "v. 表明；指示"], ["indication", "n. 迹象；指示"], ["individual", "adj./n. 个人的；个人"], ["industrial", "adj. 工业的；产业的"], ["industry", "n. 工业；行业；勤奋"], ["inevitable", "adj. 不可避免的"], ["infect", "v. 感染；传染"], ["infer", "v. 推断；推理"], ["inferior", "adj. 较低的；劣等的"], ["infinite", "adj. 无限的；无穷的"], ["inflation", "n. 通货膨胀"], ["influence", "n./v. 影响；感化"], ["inform", "v. 通知；告知"], ["information", "n. 信息；情报"], ["initial", "adj. 最初的；初始的"], ["initiative", "n. 主动性；倡议"], ["injure", "v. 伤害；损伤"], ["injury", "n. 伤害；损伤"], ["inner", "adj. 内部的；内心的"], ["innocent", "adj. 无辜的；天真的"], ["innovation", "n. 创新；革新"], ["input", "n. 输入；投入"], ["inquire", "v. 询问；调查"], ["inquiry", "n. 询问；调查"], ["insert", "v. 插入；嵌入"], ["insight", "n. 洞察力；见识"], ["inspect", "v. 检查；审视"], ["inspiration", "n. 灵感；鼓舞"], ["inspire", "v. 激励；启发"], ["install", "v. 安装；安置"], ["instance", "n. 实例；例子"], ["instant", "adj./n. 立即的；瞬间"], ["instinct", "n. 本能；直觉"], ["institute", "n. 学院；研究所"], ["institution", "n. 机构；制度"], ["instruct", "v. 指示；教导"], ["instruction", "n. 指示；说明"], ["instrument", "n. 仪器；乐器"], ["insult", "v./n. 侮辱；辱骂"], ["insurance", "n. 保险；保险费"], ["integrate", "v. 整合；融入"], ["intellectual", "adj./n. 智力的；知识分子"], ["intelligence", "n. 智力；情报"], ["intelligent", "adj. 聪明的；智能的"], ["intend", "v. 打算；意图"], ["intense", "adj. 强烈的；紧张的"], ["intention", "n. 意图；目的"], ["interact", "v. 互动；相互作用"], ["interaction", "n. 互动；相互作用"], ["interest", "n. 兴趣；利息；利益"], ["interfere", "v. 干涉；干扰"], ["interference", "n. 干涉；干扰"], ["interior", "adj./n. 内部的；内部"], ["internal", "adj. 内部的；国内的"], ["internet", "n. 互联网"], ["interpret", "v. 解释；口译"], ["interpretation", "n. 解释；口译"], ["interrupt", "v. 打断；中断"], ["interval", "n. 间隔；间隙"], ["interview", "n./v. 采访；面试"], ["intimate", "adj. 亲密的；私密的"], ["invade", "v. 入侵；侵略"], ["invention", "n. 发明；创造"], ["invest", "v. 投资；投入"], ["investigate", "v. 调查；研究"], ["investigation", "n. 调查；研究"], ["investment", "n. 投资；投入"], ["invitation", "n. 邀请；请柬"], ["involve", "v. 涉及；包含"], ["isolate", "v. 孤立；隔离"], ["issue", "n. 问题；v. 发布"], ["item", "n. 项目；物品"], ["jail", "n. 监狱；v. 监禁"], ["journal", "n. 日记；期刊"], ["journalist", "n. 记者；新闻工作者"], ["judge", "v./n. 判断；法官/裁判"], ["judgment", "n. 判断；判决"], ["junior", "adj./n. 年少的；下级"], ["justice", "n. 正义；司法"], ["justify", "v. 证明……正当"], ["keen", "adj. 热切的；敏锐的"], ["kindergarten", "n. 幼儿园"], ["label", "n. 标签；v. 贴标签"], ["labor", "n./v. 劳动；工作"], ["laboratory", "n. 实验室"], ["lack", "v./n. 缺乏；缺少"], ["landscape", "n. 风景；景观"], ["launch", "v. 发射；启动"], ["lawyer", "n. 律师"], ["layer", "n. 层；层次"], ["layout", "n. 布局；安排"], ["league", "n. 联盟；社团"], ["leak", "v./n. 泄漏；渗漏"], ["lean", "v. 倾斜；倚靠"], ["leap", "v./n. 跳跃；飞跃"], ["legal", "adj. 法律的；合法的"], ["legislation", "n. 立法；法规"], ["leisure", "n. 空闲；闲暇"], ["liberal", "adj. 自由的；开明的"], ["liberty", "n. 自由；解放"], ["likely", "adj./adv. 可能的；很可能"], ["likewise", "adv. 同样地；也"], ["limit", "n. 限制；v. 限定"], ["link", "v./n. 连接；联系"], ["literacy", "n. 读写能力；文化素养"], ["literary", "adj. 文学的；书面的"], ["literature", "n. 文学；文献"], ["load", "v. 装载；n. 负荷"], ["loan", "n. 贷款；v. 借出"], ["locate", "v. 找到；位于"], ["location", "n. 位置；地点"], ["logic", "n. 逻辑；逻辑学"], ["logical", "adj. 逻辑的；合理的"], ["loose", "adj. 松的；宽松的"], ["lower", "adj. 较低的；v. 降低"], ["loyal", "adj. 忠诚的；忠心的"], ["loyalty", "n. 忠诚；忠心"], ["lucky", "adj. 幸运的；侥幸的"], ["luggage", "n. 行李"], ["machinery", "n. 机器；机械"], ["magic", "n./adj. 魔法；有魔力的"], ["maintain", "v. 维持；保养；主张"], ["maintenance", "n. 维护；保养"], ["major", "adj. 主要的；n. 专业"], ["majority", "n. 多数；大多数"], ["male", "adj./n. 男性的；男性"], ["manage", "v. 管理；设法"], ["management", "n. 管理；经营"], ["manager", "n. 经理；管理人"], ["manner", "n. 方式；举止；礼貌"], ["manufacture", "v./n. 制造；生产"], ["margin", "n. 边缘；差额；余地"], ["marine", "adj. 海的；海洋的"], ["mark", "v. 标记；n. 痕迹；分数"], ["mass", "n. 大量；块；群众"], ["massive", "adj. 大量的；巨大的"], ["master", "n. 主人；v. 掌握"], ["material", "n. 材料；adj. 物质的"], ["matter", "n. 事情；物质；v. 要紧"], ["mature", "adj. 成熟的；v. 成熟"], ["maximum", "adj./n. 最大的；最大值"], ["means", "n. 方法；手段；财富"], ["measure", "v. 测量；n. 措施"], ["mechanism", "n. 机制；机械装置"], ["media", "n. 媒体；媒介"], ["medium", "n. 媒介；adj. 中等的"], ["melt", "v. 融化；熔化"], ["membership", "n. 成员资格；会员"], ["memorial", "n./adj. 纪念；纪念的"], ["mental", "adj. 精神的；心理的"], ["mention", "v./n. 提及；说起"], ["merchant", "n. 商人"], ["mercy", "n. 仁慈；宽恕"], ["merely", "adv. 仅仅；只不过"], ["merit", "n. 优点；功绩"], ["minor", "adj. 次要的；n. 未成年人"], ["minority", "n. 少数民族；少数"], ["miracle", "n. 奇迹"], ["mislead", "v. 误导；引人歧途"], ["mission", "n. 使命；任务；代表团"], ["mistake", "n. 错误；v. 弄错"], ["mixture", "n. 混合；混合物"], ["mobile", "adj. 可移动的；机动的"], ["mode", "n. 模式；方式"], ["moderate", "adj. 适度的；温和的"], ["modern", "adj. 现代的；新式的"], ["modest", "adj. 谦虚的；适度的"], ["modify", "v. 修改；调整"], ["monitor", "v. 监控；n. 显示器"], ["mood", "n. 心情；情绪"], ["moral", "adj./n. 道德的；寓意"], ["moreover", "adv. 此外；而且"], ["motion", "n. 运动；动作"], ["motivate", "v. 激发；促使"], ["motivation", "n. 动机；积极性"], ["mount", "v. 登上；n. 山峰"], ["murder", "v./n. 谋杀；凶杀"], ["mutual", "adj. 相互的；共同的"], ["mystery", "n. 神秘；奥秘"], ["narrow", "adj. 狭窄的；v. 变窄"], ["nation", "n. 国家；民族"], ["national", "adj. 国家的；民族的"], ["nationality", "n. 国籍；民族"], ["native", "adj./n. 本地的；本地人"], ["natural", "adj. 自然的；天然的"], ["nature", "n. 自然；本性"], ["navigation", "n. 导航；航行"], ["necessary", "adj. 必要的；必需的"], ["necessity", "n. 必要性；必需品"], ["negative", "adj. 消极的；否定的"], ["neglect", "v./n. 忽视；忽略"], ["negotiate", "v. 谈判；协商"], ["negotiation", "n. 谈判；协商"], ["neighborhood", "n. 社区；邻近地区"], ["nerve", "n. 神经；勇气"], ["network", "n. 网络；关系网"], ["nevertheless", "adv. 然而；不过"], ["normal", "adj. 正常的；标准的"], ["notable", "adj. 显著的；著名的"], ["note", "n. 笔记；v. 注意；记录"], ["notice", "v./n. 注意；通知"], ["notion", "n. 概念；观念；想法"], ["novel", "n. 小说；adj. 新颖的"], ["nuclear", "adj. 核的；原子能的"], ["numerous", "adj. 众多的；大量的"], ["nutrition", "n. 营养"], ["obey", "v. 服从；遵守"], ["object", "n. 物体；目标；v. 反对"], ["objection", "n. 反对；异议"], ["objective", "n. 目标；adj. 客观的"], ["obligation", "n. 义务；责任"], ["observe", "v. 观察；遵守；评论"], ["obstacle", "n. 障碍；阻碍"], ["obtain", "v. 获得；得到"], ["obvious", "adj. 明显的；显然的"], ["occasion", "n. 场合；时机"], ["occasional", "adj. 偶尔的；临时的"], ["occupation", "n. 职业；占领"], ["occupy", "v. 占据；使忙于"], ["occur", "v. 发生；出现"], ["offence/offense", "n. 冒犯；犯罪行为"], ["offend", "v. 冒犯；得罪"], ["offer", "v./n. 提供；提议"], ["official", "adj./n. 官方的；官员"], ["operation", "n. 操作；手术；运营"], ["operator", "n. 操作员；经营者"], ["opinion", "n. 意见；看法"], ["opponent", "n. 对手；反对者"], ["opportunity", "n. 机会；时机"], ["oppose", "v. 反对；对抗"], ["opposite", "adj./prep. 相反的；在对面"], ["option", "n. 选择；选项"], ["optional", "adj. 可选的；选修的"], ["orbit", "n. 轨道；v. 绕轨道运行"], ["order", "n. 顺序；命令；v. 订购"], ["ordinary", "adj. 普通的；平常的"], ["organ", "n. 器官；机构"], ["organization", "n. 组织；机构"], ["organize", "v. 组织；安排"], ["origin", "n. 起源；出身"], ["original", "adj. 原始的；独创的"], ["otherwise", "adv./conj. 否则；另外"], ["outcome", "n. 结果；结局"], ["outline", "n. 轮廓；v. 概述"], ["outlook", "n. 观点；展望；景色"], ["output", "n. 产出；输出"], ["outsider", "n. 局外人；外来者"], ["outstanding", "adj. 杰出的；显著的"], ["overcome", "v. 克服；战胜"], ["overlook", "v. 忽视；俯瞰"], ["overseas", "adv./adj. 海外；海外的"], ["overtake", "v. 追上；超过"], ["overwhelm", "v. 压倒；使不知所措"], ["owe", "v. 欠；归功于"], ["pace", "n. 步伐；速度"], ["pack", "v. 打包；n. 包"], ["package", "n. 包裹；v. 包装"], ["panel", "n. 面板；专家组"], ["paragraph", "n. 段落"], ["parallel", "adj./n. 平行的；平行"], ["participant", "n. 参与者"], ["participate", "v. 参加；参与"], ["particular", "adj. 特定的；特别的"], ["partly", "adv. 部分地；在一定程度上"], ["partner", "n. 伙伴；合伙人"], ["passage", "n. 段落；通道"], ["passenger", "n. 乘客；旅客"], ["passion", "n. 热情；激情"], ["passive", "adj. 被动的；消极的"], ["path", "n. 路径；小路"], ["patience", "n. 耐心；忍耐"], ["patient", "adj. 耐心的；n. 病人"], ["pattern", "n. 模式；图案"], ["pause", "v./n. 暂停；停顿"], ["peak", "n. 山峰；v. 达到顶峰"], ["peculiar", "adj. 古怪的；特有的"], ["peer", "n. 同龄人；v. 凝视"], ["penalty", "n. 惩罚；罚金"], ["pension", "n. 养老金；退休金"], ["perceive", "v. 察觉；理解"], ["percent", "n. 百分比；百分数"], ["percentage", "n. 百分比；比例"], ["perform", "v. 表演；执行"], ["performance", "n. 表演；表现；性能"], ["period", "n. 时期；周期"], ["permanent", "adj. 永久的；固定的"], ["permission", "n. 允许；许可"], ["permit", "v. 允许；n. 许可证"], ["persist", "v. 坚持；持续"], ["personality", "n. 个性；人格"], ["personnel", "n. 人员；人事部门"], ["perspective", "n. 视角；观点"], ["persuade", "v. 说服；劝说"], ["phase", "n. 阶段；时期"], ["phenomenon", "n. 现象"], ["philosophy", "n. 哲学；人生观"], ["phrase", "n. 短语；词组"], ["physical", "adj. 身体的；物理的"], ["pile", "n. 堆；v. 堆放"], ["pilot", "n. 飞行员；v. 驾驶"], ["platform", "n. 平台；站台"], ["pleasure", "n. 愉快；乐趣"], ["pledge", "v./n. 保证；誓言"], ["plot", "n. 情节；阴谋；v. 谋划"], ["plug", "n. 插头；v. 堵塞"], ["plus", "prep./adj. 加；正的"], ["poetry", "n. 诗歌；诗篇"], ["poison", "n. 毒药；v. 毒害"], ["pole", "n. 极点；杆"], ["policy", "n. 政策；方针"], ["polish", "v. 擦亮；润色"], ["polite", "adj. 有礼貌的；客气的"], ["political", "adj. 政治的；政党的"], ["politician", "n. 政治家；政客"], ["politics", "n. 政治；政治学"], ["pollution", "n. 污染"], ["popular", "adj. 流行的；受欢迎的"], ["population", "n. 人口；种群"], ["port", "n. 港口；口岸"], ["portion", "n. 部分；一份"], ["portrait", "n. 肖像；描写"], ["pose", "v. 摆姿势；造成"], ["position", "n. 位置；职位；立场"], ["positive", "adj. 积极的；肯定的"], ["possess", "v. 拥有；具有"], ["possession", "n. 拥有；财产"], ["possibility", "n. 可能性"], ["potential", "adj./n. 潜在的；潜力"], ["pour", "v. 倒；灌；倾泻"], ["poverty", "n. 贫困；贫穷"], ["power", "n. 力量；权力；电力"], ["practical", "adj. 实际的；实用的"], ["practice", "n./v. 练习；实践"], ["pray", "v. 祈祷；恳求"], ["precaution", "n. 预防；预防措施"], ["precious", "adj. 珍贵的；宝贵的"], ["precise", "adj. 精确的；准确的"], ["predict", "v. 预测；预言"], ["prefer", "v. 更喜欢；优先选择"], ["preference", "n. 偏爱；优先权"], ["pregnant", "adj. 怀孕的；充满的"], ["prejudice", "n. 偏见；歧视"], ["preliminary", "adj. 初步的；预备的"], ["premise", "n. 前提；房屋"], ["premium", "n. 保费；额外费用"], ["preparation", "n. 准备；预备"], ["prepare", "v. 准备；预备"], ["prescription", "n. 处方；药方"], ["presence", "n. 出席；存在"], ["present", "adj./n. 现在的；礼物；v. 呈现"], ["presentation", "n. 展示；报告"], ["preserve", "v. 保护；保存；腌制"], ["pressure", "n. 压力；压迫"], ["presume", "v. 假定；推测"], ["pretend", "v. 假装；伪装"], ["pretty", "adj. 漂亮的；adv. 相当"], ["prevail", "v. 盛行；占上风"], ["prevent", "v. 阻止；预防"], ["previous", "adj. 以前的；先前的"], ["pride", "n. 骄傲；自豪"], ["primarily", "adv. 主要地；首先"], ["primary", "adj. 主要的；初级的"], ["prime", "adj. 首要的；n. 全盛期"], ["principle", "n. 原则；原理"], ["prior", "adj. 先前的；优先的"], ["priority", "n. 优先；重点"], ["prison", "n. 监狱；监禁"], ["private", "adj. 私人的；私有的"], ["privilege", "n. 特权；荣幸"], ["probable", "adj. 很可能的；大概的"], ["procedure", "n. 程序；步骤"], ["proceed", "v. 进行；继续"], ["process", "n. 过程；v. 处理"], ["produce", "v. 生产；产生；n. 农产品"], ["product", "n. 产品；产物"], ["production", "n. 生产；制作"], ["profession", "n. 职业；专业"], ["professional", "adj./n. 专业的；专业人士"], ["profit", "n. 利润；v. 获益"], ["program", "n. 程序；计划/节目"], ["progress", "n./v. 进步；进展"], ["prohibit", "v. 禁止；阻止"], ["project", "n. 项目；v. 投射；计划"], ["prominent", "adj. 突出的；著名的"], ["promise", "v./n. 承诺；许诺"], ["promote", "v. 促进；晋升；促销"], ["promotion", "n. 晋升；促销"], ["prompt", "v. 促使；adj. 迅速的"], ["proof", "n. 证据；证明"], ["proper", "adj. 适当的；正确的"], ["property", "n. 财产；特性"], ["proportion", "n. 比例；部分"], ["proposal", "n. 提议；建议"], ["propose", "v. 提议；求婚"], ["prospect", "n. 前景；展望"], ["protect", "v. 保护；防护"], ["protection", "n. 保护；防护"], ["protest", "v./n. 抗议；反对"], ["prove", "v. 证明；证实"], ["provide", "v. 提供；供给"], ["province", "n. 省；领域"], ["provision", "n. 供应；条款"], ["psychological", "adj. 心理的；心理学的"], ["publication", "n. 出版；刊物"], ["publish", "v. 出版；发表"], ["pull", "v. 拉；拖；牵"], ["pump", "v. 抽水；n. 泵"], ["purchase", "v./n. 购买；采购"], ["pursue", "v. 追求；追赶"], ["pursuit", "n. 追求；追赶"], ["puzzle", "v. 使迷惑；n. 谜"], ["qualification", "n. 资格；学历"], ["qualify", "v. 使合格；限定"], ["quality", "n. 质量；品质"], ["quantity", "n. 数量；大量"], ["quarter", "n. 四分之一；一刻钟"], ["quest", "n. 探索；追求"], ["quit", "v. 停止；辞职"], ["quiz", "n. 测验；小考"], ["quote", "v. 引用；n. 报价"], ["radical", "adj. 根本的；激进的"], ["raise", "v. 举起；提高；抚养"], ["range", "n. 范围；v. 在……范围内"], ["rank", "n. 等级；v. 排名"], ["rapid", "adj. 迅速的；快的"], ["rare", "adj. 稀有的；罕见的"], ["rate", "n. 比率；v. 评估"], ["rather", "adv. 相当；宁可"], ["rational", "adj. 理性的；合理的"], ["raw", "adj. 生的；未加工的"], ["react", "v. 反应；反作用"], ["reaction", "n. 反应；反作用"], ["realistic", "adj. 现实的；现实主义的"], ["realize", "v. 意识到；实现"], ["reality", "n. 现实；实际"], ["reasonable", "adj. 合理的；适度的"], ["recall", "v. 回忆；召回"], ["receipt", "n. 收据；收到"], ["receive", "v. 接收；收到"], ["recent", "adj. 最近的；近来的"], ["reception", "n. 接待；接待处"], ["recipe", "n. 食谱；诀窍"], ["recognize", "v. 认出；承认"], ["recommend", "v. 推荐；建议"], ["recommendation", "n. 推荐；建议"], ["reconcile", "v. 调解；使和解"], ["record", "v./n. 记录；录音；纪录"], ["recover", "v. 恢复；康复"], ["recovery", "n. 恢复；康复"], ["recreation", "n. 娱乐；消遣"], ["recruit", "v./n. 招聘；新成员"], ["reduce", "v. 减少；降低"], ["reduction", "n. 减少；降低"], ["refer", "v. 参考；提及"], ["reference", "n. 参考；参考资料"], ["reflect", "v. 反映；反射；思考"], ["reflection", "n. 反映；反射；思考"], ["reform", "v./n. 改革；革新"], ["refresh", "v. 使恢复活力；刷新"], ["refugee", "n. 难民；流亡者"], ["refuse", "v. 拒绝；n. 垃圾"], ["regard", "v. 看待；n. 方面；尊重"], ["regardless", "adv. 不顾；不管"], ["region", "n. 地区；区域"], ["register", "v./n. 登记；注册"], ["regret", "v./n. 后悔；遗憾"], ["regulate", "v. 调节；管理"], ["regulation", "n. 规则；调节"], ["rehearse", "v. 排练；预演"], ["reject", "v. 拒绝；排斥"], ["relate", "v. 关联；叙述"], ["relation", "n. 关系；亲属"], ["relationship", "n. 关系；关联"], ["relative", "adj./n. 相对的；亲戚"], ["relax", "v. 放松；休息"], ["release", "v./n. 释放；发布"], ["relevant", "adj. 相关的；切题的"], ["reliable", "adj. 可靠的；可信赖的"], ["relief", "n. 减轻；救济；宽慰"], ["relieve", "v. 减轻；缓解"], ["religion", "n. 宗教；信仰"], ["religious", "adj. 宗教的；虔诚的"], ["reluctant", "adj. 不情愿的；勉强的"], ["rely", "v. 依赖；信赖"], ["remain", "v. 保持；剩余"], ["remark", "n./v. 评论；注意到"], ["remarkable", "adj. 显著的；非凡的"], ["remedy", "n. 补救；v. 治疗"], ["remind", "v. 提醒；使想起"], ["remote", "adj. 遥远的；偏僻的"], ["remove", "v. 移走；去除"], ["render", "v. 提供；使得"], ["renew", "v. 更新；续约"], ["rent", "v. 租用；n. 租金"], ["repair", "v./n. 修理；修补"], ["repeat", "v./n. 重复；复述"], ["replace", "v. 取代；替换"], ["represent", "v. 代表；表示"], ["representative", "n. 代表；adj. 典型的"], ["reputation", "n. 名声；声誉"], ["request", "n./v. 请求；要求"], ["require", "v. 需要；要求"], ["requirement", "n. 要求；必要条件"], ["rescue", "v./n. 营救；救援"], ["research", "n./v. 研究；调查"], ["resemble", "v. 像；类似"], ["reserve", "v. 预订；保留；n. 储备"], ["reservoir", "n. 水库；储藏"], ["resident", "n. 居民；adj. 居住的"], ["resign", "v. 辞职；顺从"], ["resist", "v. 抵抗；抵制"], ["resistance", "n. 抵抗；阻力"], ["resolution", "n. 决心；决议"], ["resolve", "v. 解决；决定"], ["resort", "n. 度假地；v. 诉诸"], ["resource", "n. 资源"], ["respond", "v. 回答；响应"], ["response", "n. 回答；响应"], ["responsibility", "n. 责任；义务"], ["responsible", "adj. 负责的；有责任的"], ["restore", "v. 恢复；修复"], ["restrict", "v. 限制；约束"], ["restriction", "n. 限制；约束"], ["result", "n. 结果；v. 导致"], ["retail", "n./v. 零售"], ["retain", "v. 保留；保持"], ["retire", "v. 退休；撤退"], ["retreat", "v./n. 撤退；退缩"], ["reveal", "v. 揭示；透露"], ["revenge", "n./v. 报复；复仇"], ["revenue", "n. 收入；税收"], ["reverse", "v./adj. 颠倒；相反的"], ["review", "v./n. 复习；评论"], ["revise", "v. 修订；复习"], ["revolution", "n. 革命；变革"], ["reward", "n./v. 奖励；报酬"], ["rid", "v. 摆脱；除去"], ["ridiculous", "adj. 可笑的；荒谬的"], ["rigid", "adj. 严格的；僵硬的"], ["ripe", "adj. 成熟的；时机成熟的"], ["risk", "n. 风险；v. 冒险"], ["rival", "n. 竞争对手"], ["root", "n. 根；根源；v. 扎根"], ["rough", "adj. 粗糙的；粗略的"], ["routine", "n./adj. 常规；例行的"], ["royal", "adj. 王室的；皇家的"], ["ruin", "v./n. 毁灭；废墟"], ["rural", "adj. 农村的；乡村的"], ["sacrifice", "v./n. 牺牲；献祭"], ["sake", "n. 缘故；利益"], ["salary", "n. 薪水；工资"], ["sample", "n. 样品；v. 抽样"], ["satellite", "n. 卫星；人造卫星"], ["satisfaction", "n. 满意；满足"], ["satisfy", "v. 使满意；满足"], ["scale", "n. 规模；刻度；比例"], ["scan", "v. 扫描；浏览"], ["scatter", "v. 分散；散开"], ["schedule", "n. 时间表；v. 安排"], ["scheme", "n. 计划；方案"], ["scholarship", "n. 奖学金；学识"], ["scold", "v. 责骂；训斥"], ["scope", "n. 范围；余地"], ["screen", "n. 屏幕；v. 筛选"], ["seal", "n. 印章；海豹；v. 密封"], ["secondary", "adj. 次要的；中等的"], ["section", "n. 部分；章节"], ["secure", "adj. 安全的；v. 使安全"], ["security", "n. 安全；保安"], ["seek", "v. 寻找；寻求"], ["select", "v. 选择；挑选"], ["selection", "n. 选择；选集"], ["senior", "adj. 年长的；高级的"], ["sense", "n. 感觉；意识；v. 感觉到"], ["sensitive", "adj. 敏感的；灵敏的"], ["sentence", "n. 句子；v. 宣判"], ["separate", "adj. 分开的；v. 分离"], ["sequence", "n. 顺序；连续"], ["series", "n. 系列；连续"], ["serve", "v. 服务；招待；服役"], ["service", "n. 服务；维修"], ["session", "n. 会议；学期；一场"], ["settle", "v. 解决；安顿"], ["settlement", "n. 解决；定居点"], ["severe", "adj. 严重的；严厉的"], ["shallow", "adj. 浅的；肤浅的"], ["shame", "n. 羞愧；耻辱"], ["shape", "n. 形状；v. 塑造"], ["share", "v. 分享；n. 份额"], ["shelter", "n. 庇护所；v. 保护"], ["shift", "v./n. 转移；转变"], ["shine", "v. 发光；擦亮"], ["shock", "n./v. 震惊；打击"], ["shore", "n. 岸；海滨"], ["shortage", "n. 短缺；不足"], ["shortcoming", "n. 缺点；短处"], ["signal", "n. 信号；v. 发信号"], ["significance", "n. 意义；重要性"], ["significant", "adj. 重要的；显著的"], ["silence", "n. 沉默；安静"], ["similar", "adj. 相似的；类似的"], ["simplify", "v. 简化；精简"], ["sincere", "adj. 真诚的；诚挚的"], ["single", "adj. 单一的；单身的"], ["situation", "n. 情况；局势"], ["sketch", "n. 素描；v. 勾勒"], ["skill", "n. 技能；技巧"], ["skilled", "adj. 熟练的；有技能的"], ["skim", "v. 略读；撇去"], ["slight", "adj. 轻微的；纤细的"], ["slip", "v. 滑倒；溜走"], ["smart", "adj. 聪明的；智能的"], ["smooth", "adj. 光滑的；顺利的"], ["society", "n. 社会；协会"], ["software", "n. 软件"], ["soil", "n. 土壤；v. 弄脏"], ["solar", "adj. 太阳的；日光的"], ["solution", "n. 解决办法；溶液"], ["solve", "v. 解决；解答"], ["somehow", "adv. 以某种方式；不知怎么"], ["soul", "n. 灵魂；心灵"], ["source", "n. 来源；源头"], ["spare", "adj. 多余的；v. 抽出(时间)"], ["spark", "n. 火花；v. 激发"], ["species", "n. 物种；种类"], ["specific", "adj. 具体的；特定的"], ["specify", "v. 指定；详细说明"], ["spectacular", "adj. 壮观的；惊人的"], ["spirit", "n. 精神；灵魂；情绪"], ["spiritual", "adj. 精神的；心灵的"], ["sponsor", "v./n. 赞助；赞助商"], ["spot", "n. 斑点；地点；v. 看见"], ["spread", "v./n. 传播；伸展"], ["stable", "adj. 稳定的；n. 马厩"], ["staff", "n. 员工；全体职员"], ["stain", "n. 污点；v. 染色"], ["standard", "n./adj. 标准；标准的"], ["stare", "v. 凝视；盯着看"], ["startle", "v. 使吃惊；使吓一跳"], ["starve", "v. 挨饿；饿死"], ["status", "n. 地位；状态"], ["steady", "adj. 稳定的；不变的"], ["steep", "adj. 陡峭的；急剧的"], ["stem", "n. 茎；v. 起源于"], ["stick", "v. 粘住；n. 棍棒"], ["stimulate", "v. 刺激；激发"], ["stir", "v. 搅拌；激起"], ["stock", "n. 股票；存货"], ["storage", "n. 存储；仓库"], ["strain", "v./n. 拉紧；紧张"], ["strategy", "n. 策略；战略"], ["strength", "n. 力量；优势"], ["strengthen", "v. 加强；巩固"], ["stress", "n. 压力；v. 强调"], ["stretch", "v./n. 伸展；延伸"], ["strict", "adj. 严格的；精确的"], ["strike", "v. 打击；罢工；n. 罢工"], ["structure", "n. 结构；v. 构建"], ["struggle", "v./n. 奋斗；挣扎"], ["stuff", "n. 东西；v. 填满"], ["submit", "v. 提交；服从"], ["subsequent", "adj. 随后的；后来的"], ["substance", "n. 物质；实质"], ["substantial", "adj. 实质的；大量的"], ["substitute", "v./n. 替代；替代品"], ["subtle", "adj. 微妙的；敏锐的"], ["succeed", "v. 成功；继承"], ["success", "n. 成功；成就"], ["successful", "adj. 成功的"], ["sufficient", "adj. 足够的；充分的"], ["suggest", "v. 建议；暗示"], ["suggestion", "n. 建议；暗示"], ["suit", "v. 适合；n. 套装"], ["suitable", "adj. 合适的；适宜的"], ["sum", "n. 总数；v. 总结"], ["summarize", "v. 总结；概述"], ["summary", "n. 摘要；总结"], ["summit", "n. 峰会；顶点"], ["superior", "adj. 较高的；优越的"], ["supply", "v./n. 供应；供给"], ["support", "v./n. 支持；资助"], ["suppose", "v. 假设；认为"], ["supreme", "adj. 最高的；至上的"], ["surface", "n. 表面；v. 浮出水面"], ["surgery", "n. 外科手术"], ["surplus", "n./adj. 过剩；多余的"], ["surrender", "v./n. 投降；放弃"], ["surround", "v. 包围；环绕"], ["survey", "n./v. 调查；测量"], ["survival", "n. 生存；幸存"], ["survive", "v. 幸存；生存"], ["suspect", "v. 怀疑；n. 嫌疑人"], ["suspend", "v. 暂停；悬挂"], ["suspicion", "n. 怀疑；嫌疑"], ["sustain", "v. 维持；支持"], ["swallow", "v. 吞咽；n. 燕子"], ["swap", "v./n. 交换；交易"], ["swear", "v. 发誓；咒骂"], ["sweep", "v. 扫；席卷"], ["switch", "v. 转换；n. 开关"], ["symbol", "n. 符号；象征"], ["sympathy", "n. 同情；赞同"], ["symptom", "n. 症状；征兆"], ["system", "n. 系统；体制"], ["tablet", "n. 平板电脑；药片"], ["tackle", "v. 处理；应对"], ["talent", "n. 才能；天赋"], ["target", "n. 目标；v. 瞄准"], ["task", "n. 任务；工作"], ["taste", "n. 味道；v. 品尝"], ["tax", "n. 税；v. 征税"], ["technique", "n. 技术；技巧"], ["technology", "n. 技术；科技"], ["temporary", "adj. 暂时的；临时的"], ["tend", "v. 倾向于；照料"], ["tendency", "n. 趋势；倾向"], ["tension", "n. 紧张；拉紧"], ["terminal", "adj. 末期的；n. 终端"], ["territory", "n. 领土；领域"], ["terror", "n. 恐怖；恐惧"], ["theme", "n. 主题；主旋律"], ["theory", "n. 理论；学说"], ["therefore", "adv. 因此；所以"], ["thorough", "adj. 彻底的；全面的"], ["threat", "n. 威胁；恐吓"], ["threaten", "v. 威胁；恐吓"], ["throat", "n. 喉咙；嗓子"], ["throughout", "prep./adv. 在整个期间"], ["thus", "adv. 因此；这样"], ["tide", "n. 潮汐；趋势"], ["tight", "adj. 紧的；牢固的"], ["timetable", "n. 时间表；时刻表"], ["tiny", "adj. 微小的；极少"], ["tip", "n. 尖端；小费；v. 倾倒"], ["tissue", "n. 组织；纸巾"], ["tolerance", "n. 容忍；宽容"], ["tolerate", "v. 容忍；忍受"], ["tone", "n. 语气；色调；音调"], ["topic", "n. 主题；话题"], ["torture", "v./n. 折磨；拷打"], ["tough", "adj. 坚韧的；困难的"], ["track", "n. 轨道；v. 追踪"], ["trade", "n./v. 贸易；交易"], ["tradition", "n. 传统；惯例"], ["traditional", "adj. 传统的"], ["traffic", "n. 交通；流量"], ["tragedy", "n. 悲剧；惨案"], ["trail", "n. 小径；痕迹；v. 追踪"], ["transfer", "v./n. 转移；调动"], ["transform", "v. 转变；改造"], ["transformation", "n. 转变；变革"], ["transition", "n./v. 过渡；转变"], ["transmit", "v. 传输；传播"], ["transparent", "adj. 透明的；明显的"], ["transport", "v./n. 运输；交通"], ["trap", "n. 陷阱；v. 困住"], ["treasure", "n. 宝藏；v. 珍视"], ["treatment", "n. 治疗；对待；处理"], ["treaty", "n. 条约；协议"], ["tremble", "v. 颤抖；发抖"], ["tremendous", "adj. 巨大的；极大的"], ["trend", "n. 趋势；潮流"], ["trial", "n. 试验；审判"], ["tribe", "n. 部落；宗族"], ["trigger", "v. 触发；n. 扳机"], ["triumph", "n. 胜利；v. 获胜"], ["troop", "n. 军队；一群"], ["troublesome", "adj. 麻烦的；令人烦恼的"], ["truly", "adv. 真正地；真诚地"], ["trust", "v./n. 信任；信赖"], ["truth", "n. 真相；真理"], ["tube", "n. 管；地铁"], ["tuition", "n. 学费；教学"], ["tune", "n. 曲调；v. 调谐"], ["tutor", "n. 导师；家庭教师"], ["typical", "adj. 典型的；特有的"], ["ultimate", "adj. 最终的；根本的"], ["unconscious", "adj. 无意识的；失去知觉的"], ["uncover", "v. 揭露；发现"], ["undergo", "v. 经历；遭受"], ["underline", "v. 强调；在……下面画线"], ["undertake", "v. 承担；从事"], ["unique", "adj. 独特的；唯一的"], ["universal", "adj. 普遍的；全世界的"], ["universe", "n. 宇宙；万物"], ["unless", "conj. 除非；如果不"], ["unlike", "prep. 不像；与……不同"], ["unlikely", "adj. 不太可能的"], ["update", "v./n. 更新；最新消息"], ["upgrade", "v./n. 升级；提升"], ["urge", "v. 催促；n. 强烈的欲望"], ["urgent", "adj. 紧急的；迫切的"], ["utter", "v. 说出；adj. 完全的"], ["vacant", "adj. 空的；空缺的"], ["vague", "adj. 模糊的；含糊的"], ["valid", "adj. 有效的；合理的"], ["valuable", "adj. 有价值的；宝贵的"], ["value", "n. 价值；v. 重视"], ["variety", "n. 品种；多样性"], ["various", "adj. 不同的；各种各样的"], ["vary", "v. 变化；不同"], ["vast", "adj. 巨大的；广阔的"], ["vehicle", "n. 车辆；交通工具"], ["venture", "n. 风险项目；v. 冒险"], ["version", "n. 版本；说法"], ["vertical", "adj. 垂直的；竖立的"], ["vessel", "n. 船；容器；血管"], ["victim", "n. 受害者；牺牲品"], ["victory", "n. 胜利；成功"], ["video", "n./adj. 视频；录像的"], ["view", "n. 观点；景色；v. 看待"], ["violate", "v. 违反；侵犯"], ["violence", "n. 暴力；猛烈"], ["violent", "adj. 暴力的；猛烈的"], ["virtue", "n. 美德；优点"], ["virus", "n. 病毒"], ["visible", "adj. 可见的；明显的"], ["vision", "n. 视力；远见"], ["vital", "adj. 重要的；生命的"], ["vivid", "adj. 生动的；鲜明的"], ["vocabulary", "n. 词汇；词汇量"], ["volcano", "n. 火山"], ["volume", "n. 体积；音量；卷"], ["voluntary", "adj. 自愿的；志愿的"], ["volunteer", "n./v. 志愿者；自愿"], ["vote", "v./n. 投票；选举"], ["wage", "n. 工资；v. 发动"], ["wander", "v. 漫步；游荡"], ["warn", "v. 警告；告诫"], ["warning", "n. 警告；警报"], ["waste", "v./n. 浪费；废物"], ["wave", "n. 波浪；v. 挥手"], ["weakness", "n. 弱点；软弱"], ["wealth", "n. 财富；丰富"], ["wealthy", "adj. 富有的；丰富的"], ["weapon", "n. 武器；兵器"], ["welfare", "n. 福利；幸福"], ["widespread", "adj. 广泛的；普遍的"], ["willing", "adj. 愿意的；乐意的"], ["wisdom", "n. 智慧；明智"], ["witness", "n. 目击者；v. 目睹"], ["wonder", "v. 想知道；n. 奇迹"], ["workforce", "n. 劳动力；职工总数"], ["workshop", "n. 车间；研讨会"], ["worship", "v./n. 崇拜；敬奉"], ["worthwhile", "adj. 值得做的"], ["wound", "n. 伤口；v. 使受伤"], ["wrap", "v. 包裹；缠绕"], ["yield", "v. 出产；屈服；n. 产量"], ["youth", "n. 青年；青春"], ["zone", "n. 区域；地带"]];
+
+var state = {
+  mode: 'choice',
+  weakMap: JSON.parse(localStorage.getItem('v3_weak') || '{}'),
+  history: JSON.parse(localStorage.getItem('v3_history') || '[]'),
+  mastered: parseInt(localStorage.getItem('v3_mastered') || '0'),
+
+  testQuestions: [],
+  testAnswers: [],
+  testAnswered: [],
+  testIndex: 0,
+  testDone: false,
+  isWeakTest: false,
+  // For input mode: track whether each Q was submitted
+  inputSubmitted: [],
+  // For result page: store last results for retry
+  lastResults: null,
+  lastCorrect: 0,
+  lastTotal: 0,
+};
+
+var chartInstance = null;
+
+function init() {
+  var savedMode = localStorage.getItem('v3_mode');
+  if (savedMode) {
+    state.mode = savedMode;
+  }
+  document.querySelectorAll('.mode-btn').forEach(function(b) {
+    b.classList.toggle('active', b.dataset.mode === state.mode);
+    b.onclick = function() {
+      document.querySelectorAll('.mode-btn').forEach(function(x) { x.classList.remove('active'); });
+      this.classList.add('active');
+      state.mode = this.dataset.mode;
+      localStorage.setItem('v3_mode', state.mode);
+    };
+  });
+  updateHome();
+  renderWeakList();
+  renderChart();
+  // Try PWA service worker registration
+  if ('serviceWorker' in navigator) {
+    var swCode = 'self.addEventListener("fetch",function(e){e.respondWith(fetch(e.request).catch(function(){return caches.match(e.request)}))});self.addEventListener("install",function(e){self.skipWaiting()});';
+    var blob = new Blob([swCode], {type: 'application/javascript'});
+    navigator.serviceWorker.register(URL.createObjectURL(blob)).catch(function(){});
+  }
+}
+
+function updateHome() {
+  var wc = Object.keys(state.weakMap).length;
+  document.getElementById('statMastered').innerHTML = '已掌握 <strong>' + state.mastered + '</strong>';
+  document.getElementById('statWeak').innerHTML = '待巩固 <strong>' + wc + '</strong>';
+  document.getElementById('statTests').innerHTML = '测试 <strong>' + state.history.length + '</strong> 次';
+  document.getElementById('homeMastered').textContent = state.mastered;
+  document.getElementById('homeWeakCount').textContent = wc;
+}
+
+function renderWeakList() {
+  var c = document.getElementById('weakListHome');
+  var entries = Object.keys(state.weakMap).map(function(k) { return [k, state.weakMap[k]]; });
+  if (entries.length === 0) {
+    c.innerHTML = '<div class="empty-state">暂无待巩固单词</div>';
+    document.getElementById('weakTitle').textContent = '待巩固单词';
+    return;
+  }
+  entries.sort(function(a,b) { return b[1] - a[1]; });
+  document.getElementById('weakTitle').textContent = '待巩固单词 (' + entries.length + ')';
+  var h = '<div class="weak-list">';
+  for (var i = 0; i < Math.min(entries.length, 30); i++) {
+    var w = WORDS[parseInt(entries[i][0])];
+    h += '<div class="weak-item"><span class="wi-en">' + w[0] + '</span><span class="wi-cn">' + w[1] + '</span><span class="wi-count">' + entries[i][1] + '</span></div>';
+  }
+  h += '</div>';
+  if (entries.length > 0) {
+    h += '<button class="btn btn-accent btn-block btn-sm" style="margin-top:8px" onclick="startWeakTest()">巩固弱词 (' + entries.length + ')</button>';
+  }
+  c.innerHTML = h;
+}
+
+function renderChart() {
+  if (state.history.length < 2) {
+    document.getElementById('chartNoData').style.display = 'block';
+    document.getElementById('chartWrap').style.display = 'none';
+    return;
+  }
+  document.getElementById('chartNoData').style.display = 'none';
+  document.getElementById('chartWrap').style.display = 'block';
+
+  var labels = [], scores = [];
+  for (var i = 0; i < state.history.length; i++) {
+    var h = state.history[i];
+    var d = new Date(h.t);
+    labels.push((d.getMonth()+1) + '/' + d.getDate());
+    scores.push(h.s);
+  }
+  if (chartInstance) chartInstance.destroy();
+  var ctx = document.getElementById('scoreChart').getContext('2d');
+  chartInstance = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: labels,
+      datasets: [{
+        label: '得分', data: scores,
+        borderColor: '#c44536', backgroundColor: 'rgba(196,69,54,.1)',
+        fill: true, tension: .3,
+        pointRadius: 4, pointBackgroundColor: '#c44536',
+        pointBorderColor: '#fff', pointBorderWidth: 2, borderWidth: 2
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: { y: { min: 0, max: 10, ticks: { stepSize: 2, font: { size: 11 } } }, x: { ticks: { font: { size: 11 } } } }
+    }
+  });
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(function(s) { s.classList.remove('active'); });
+  document.getElementById(id).classList.add('active');
+}
+
+function backHome() {
+  showScreen('screenHome');
+  updateHome();
+  renderWeakList();
+  renderChart();
+}
+
+function confirmQuit() {
+  if (confirm('确定退出当前测试？已答的题目不会保存。')) {
+    backHome();
+  }
+}
+
+// ======================== START TEST ========================
+function startTest() {
+  state.isWeakTest = false;
+  state.testDone = false;
+  prepareTest();
+}
+
+function startWeakTest() {
+  var wids = Object.keys(state.weakMap);
+  if (wids.length === 0) { alert('没有需要巩固的单词！'); return; }
+  state.isWeakTest = true;
+  state.testDone = false;
+  prepareTest();
+}
+
+function prepareTest() {
+  var pool;
+  if (state.isWeakTest) {
+    pool = Object.keys(state.weakMap).map(function(id) { return WORDS[parseInt(id)]; });
+  } else {
+    pool = WORDS.slice();
+  }
+  pool.sort(function() { return Math.random() - 0.5; });
+  state.testQuestions = pool.slice(0, 10);
+  state.testAnswers = [];
+  state.testAnswered = [];
+  state.inputSubmitted = [];
+  for (var i = 0; i < state.testQuestions.length; i++) {
+    state.testAnswers.push(null);
+    state.testAnswered.push(false);
+    state.inputSubmitted.push(false);
+  }
+  state.testIndex = 0;
+  showScreen('screenTest');
+  renderQuestion();
+}
+
+// ======================== RENDER ========================
+function renderQuestion() {
+  var idx = state.testIndex;
+  var q = state.testQuestions[idx];
+  var total = state.testQuestions.length;
+
+  var answered = state.testAnswered.filter(function(x) { return x; }).length;
+  document.getElementById('testProgress').textContent = '第 ' + (idx+1) + ' / ' + total + ' 题';
+  document.getElementById('testAnswered').textContent = '已答 ' + answered + ' / ' + total;
+  document.getElementById('testProgressBar').style.width = ((idx) / total * 100) + '%';
+  document.getElementById('qNum').textContent = '第 ' + (idx+1) + ' 题';
+
+  if (state.mode === 'choice') {
+    document.getElementById('qWord').textContent = q[0];
+    document.getElementById('qWord').className = 'q-word';
+    document.getElementById('qHint').textContent = '选择正确的中文释义';
+    document.getElementById('choiceArea').style.display = 'block';
+    document.getElementById('inputArea').style.display = 'none';
+  } else {
+    var cn = q[1].replace(/^[^.]*\.\s*/, '');
+    document.getElementById('qWord').className = 'q-word cn';
+    document.getElementById('qWord').textContent = cn;
+    document.getElementById('qHint').textContent = '输入对应的英文单词';
+    document.getElementById('choiceArea').style.display = 'none';
+    document.getElementById('inputArea').style.display = 'block';
+    // Restore input field state
+    document.getElementById('inputField').value = state.testAnswers[idx] || '';
+    var submitted = state.inputSubmitted[idx];
+    document.getElementById('inputField').disabled = submitted;
+    document.getElementById('inputSubmitBtn').disabled = submitted;
+    if (!submitted) {
+      document.getElementById('inputField').focus();
+    }
+  }
+
+  // Feedback
+  var fb = document.getElementById('feedback');
+  fb.classList.remove('show', 'fb-correct', 'fb-wrong');
+
+  document.getElementById('prevBtn').disabled = (idx === 0);
+  document.getElementById('nextBtn').style.display = 'block';
+  document.getElementById('submitTestBtn').style.display = (answered === total) ? 'block' : 'none';
+
+  renderNav();
+  if (state.mode === 'choice') renderOptions();
+
+  // Restore feedback if already answered
+  if (state.testAnswered[idx]) {
+    if (state.mode === 'choice') {
+      var isCorrect = state.testAnswers[idx] === q[1];
+      showFeedback(isCorrect);
+    } else if (state.inputSubmitted[idx]) {
+      var isCorrect = state.testAnswers[idx] && state.testAnswers[idx].toLowerCase() === q[0].toLowerCase();
+      showFeedback(isCorrect);
+    }
+  }
+}
+
+function renderOptions() {
+  var q = state.testQuestions[state.testIndex];
+  var correct = q[1];
+  var saved = state.testAnswers[state.testIndex];
+  var answered = state.testAnswered[state.testIndex];
+
+  var pool = [];
+  for (var i = 0; i < WORDS.length; i++) {
+    if (WORDS[i][0] !== q[0]) pool.push(WORDS[i][1]);
+  }
+  pool.sort(function() { return Math.random() - 0.5; });
+  var opts = [correct].concat(pool.slice(0, 3));
+  opts.sort(function() { return Math.random() - 0.5; });
+  var labels = ['A', 'B', 'C', 'D'];
+
+  var c = document.getElementById('optionsArea');
+  c.innerHTML = '';
+  for (var i = 0; i < opts.length; i++) {
+    var b = document.createElement('button');
+    var cls = 'opt';
+    if (answered) {
+      cls += ' disabled';
+      if (opts[i] === correct) cls += ' correct';
+      else if (opts[i] === saved) cls += ' wrong';
+    } else if (opts[i] === saved) {
+      cls += ' selected';
+    }
+    b.className = cls;
+    b.innerHTML = '<span class="opt-label">' + labels[i] + '</span>' + opts[i];
+    b.dataset.value = opts[i];
+    b.onclick = function(val) { return function() { if (!answered) selectChoice(val); }; }(opts[i]);
+    c.appendChild(b);
+  }
+}
+
+function renderNav() {
+  var c = document.getElementById('quizNav');
+  var h = '';
+  for (var i = 0; i < state.testQuestions.length; i++) {
+    var cls = 'quiz-nav-btn';
+    if (i === state.testIndex) cls += ' current';
+    else if (state.testAnswered[i]) cls += ' answered';
+    h += '<button class="' + cls + '" onclick="goToQuestion(' + i + ')">' + (i+1) + '</button>';
+  }
+  c.innerHTML = h;
+}
+
+function goToQuestion(i) {
+  if (i < 0 || i >= state.testQuestions.length) return;
+  state.testIndex = i;
+  renderQuestion();
+}
+
+function goQuestion(dir) {
+  var i = state.testIndex + dir;
+  if (i < 0 || i >= state.testQuestions.length) return;
+  state.testIndex = i;
+  renderQuestion();
+}
+
+// ======================== ANSWERING ========================
+function selectChoice(val) {
+  var q = state.testQuestions[state.testIndex];
+  var correct = q[1];
+  state.testAnswers[state.testIndex] = val;
+  state.testAnswered[state.testIndex] = true;
+
+  // Update options with correct/wrong styling
+  var all = document.getElementById('optionsArea').querySelectorAll('.opt');
+  for (var i = 0; i < all.length; i++) {
+    all[i].classList.remove('selected');
+    all[i].classList.add('disabled');
+    if (all[i].dataset.value === correct) all[i].classList.add('correct');
+    else if (all[i].dataset.value === val) all[i].classList.add('wrong');
+  }
+
+  showFeedback(val === correct);
+  updateNavAndProgress();
+}
+
+function submitInput() {
+  var val = document.getElementById('inputField').value.trim().toLowerCase();
+  if (!val) return;
+  var q = state.testQuestions[state.testIndex];
+  var correct = q[0].toLowerCase();
+
+  state.testAnswers[state.testIndex] = document.getElementById('inputField').value.trim();
+  state.testAnswered[state.testIndex] = true;
+  state.inputSubmitted[state.testIndex] = true;
+
+  document.getElementById('inputField').disabled = true;
+  document.getElementById('inputSubmitBtn').disabled = true;
+
+  showFeedback(val === correct);
+  updateNavAndProgress();
+}
+
+function showFeedback(isCorrect) {
+  var fb = document.getElementById('feedback');
+  var q = state.testQuestions[state.testIndex];
+  fb.className = 'fb show ' + (isCorrect ? 'fb-correct' : 'fb-wrong');
+  document.getElementById('fbMsg').textContent = isCorrect ? '✓ 正确！' : '✗ 答错了';
+  document.getElementById('fbMeaning').textContent = q[0] + ' — ' + q[1];
+}
+
+function updateNavAndProgress() {
+  var total = state.testQuestions.length;
+  var answered = state.testAnswered.filter(function(x) { return x; }).length;
+  document.getElementById('testAnswered').textContent = '已答 ' + answered + ' / ' + total;
+  document.getElementById('submitTestBtn').style.display = (answered === total) ? 'block' : 'none';
+  renderNav();
+}
+
+// ======================== SUBMIT ========================
+function submitTest() {
+  var total = state.testQuestions.length;
+  var correct = 0;
+  var results = [];
+
+  for (var i = 0; i < total; i++) {
+    var q = state.testQuestions[i];
+    var ans = state.testAnswers[i];
+    var isCorrect = false;
+    if (state.mode === 'choice') {
+      isCorrect = (ans === q[1]);
+    } else {
+      isCorrect = (ans && ans.toLowerCase() === q[0].toLowerCase());
+    }
+    if (isCorrect) correct++;
+    results.push({ q: q, ans: ans, correct: isCorrect });
+  }
+
+  // Save history
+  state.history.push({ t: Date.now(), s: correct, total: total });
+  localStorage.setItem('v3_history', JSON.stringify(state.history));
+
+  // Update mastered count
+  state.mastered = Math.min(1000, state.mastered + Math.floor(correct / 2));
+  localStorage.setItem('v3_mastered', state.mastered);
+
+  // Update weak map for wrong words
+  for (var i = 0; i < results.length; i++) {
+    if (!results[i].correct) {
+      var idx = -1;
+      for (var j = 0; j < WORDS.length; j++) {
+        if (WORDS[j][0] === results[i].q[0]) { idx = j; break; }
+      }
+      if (idx >= 0) {
+        state.weakMap[idx] = (state.weakMap[idx] || 0) + 1;
+      }
+    }
+  }
+  localStorage.setItem('v3_weak', JSON.stringify(state.weakMap));
+
+  // Save last results for retry
+  state.lastResults = results;
+  state.lastCorrect = correct;
+  state.lastTotal = total;
+
+  showResult(results, correct, total);
+}
+
+function showResult(results, correct, total) {
+  showScreen('screenResult');
+  state.testDone = true;
+
+  document.getElementById('resultTotal').textContent = total;
+  document.getElementById('resultScore').textContent = correct;
+  var msg;
+  if (correct === total) msg = '太棒了，全部正确！';
+  else if (correct >= 8) msg = '很好，掌握得不错！';
+  else if (correct >= 6) msg = '还不错，继续加油！';
+  else msg = '需要多加练习哦！';
+  document.getElementById('resultMsg').textContent = msg;
+
+  var h = '';
+  for (var i = 0; i < results.length; i++) {
+    var r = results[i];
+    var status = r.correct ? '✓ 正确' : '✗ 错误';
+    var cls = r.correct ? 'rq-correct' : 'rq-wrong';
+    h += '<div class="result-q"><span class="rq-word">' + r.q[0] + '</span><span class="rq-status ' + cls + '">' + status + '</span></div>';
+  }
+  document.getElementById('resultDetail').innerHTML = h;
+
+  var wrong = results.filter(function(r) { return !r.correct; });
+  var wc = document.getElementById('resultWrong');
+  if (wrong.length === 0) {
+    wc.innerHTML = '<div class="empty-state">没有答错，完美！</div>';
+    // Hide retryWrong button since no wrong words
+    document.querySelector('#screenResult .btn-accent').style.display = 'none';
+  } else {
+    document.querySelector('#screenResult .btn-accent').style.display = 'block';
+    var wh = '<div class="weak-list">';
+    for (var i = 0; i < wrong.length; i++) {
+      wh += '<div class="weak-item"><span class="wi-en">' + wrong[i].q[0] + '</span><span class="wi-cn">' + wrong[i].q[1] + '</span></div>';
+    }
+    wh += '</div>';
+    wc.innerHTML = wh;
+  }
+  updateHome();
+}
+
+function retryWrong() {
+  if (!state.lastResults) return;
+  var wrongWords = state.lastResults.filter(function(r) { return !r.correct; }).map(function(r) { return r.q; });
+  if (wrongWords.length === 0) { alert('没有错题可以重做！'); return; }
+  // Start a weak test with just these wrong words
+  state.testQuestions = wrongWords.slice();
+  state.testAnswers = [];
+  state.testAnswered = [];
+  state.inputSubmitted = [];
+  for (var i = 0; i < state.testQuestions.length; i++) {
+    state.testAnswers.push(null);
+    state.testAnswered.push(false);
+    state.inputSubmitted.push(false);
+  }
+  state.testIndex = 0;
+  state.testDone = false;
+  state.isWeakTest = false;
+  showScreen('screenTest');
+  renderQuestion();
+}
+
+// ======================== KEYBOARD ========================
+document.addEventListener('keydown', function(e) {
+  if (!document.getElementById('screenTest').classList.contains('active')) return;
+  if (state.testDone) return;
+  if (e.key === 'ArrowLeft') goQuestion(-1);
+  else if (e.key === 'ArrowRight') goQuestion(1);
+  else if (e.key === 'Enter' && state.mode === 'input') {
+    var inp = document.getElementById('inputField');
+    if (!inp.disabled) submitInput();
+  }
+});
+
+init();
+</script>
+</body>
+</html>
